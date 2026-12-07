@@ -1,0 +1,29 @@
+name: A105751 rational lemmas
+on:
+  push:
+    branches: [ci/a105751-rational-07dec]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: research/A105751
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib
+          persist-credentials: false
+      - working-directory: mathlib
+        run: |
+          set -eo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          src=../research/A105751/A105751Rational.lean
+          lake exe cache get $(awk '/^import Mathlib\./ {print $2}' "$src")
+          lake env lean -DautoImplicit=false -DwarningAsError=true "$src"
