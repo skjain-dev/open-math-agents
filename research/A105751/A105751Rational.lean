@@ -1,4 +1,5 @@
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -88,11 +89,13 @@ theorem translate_den (p : ℕ) [Fact p.Prime] (z k : ℚ)
   have h1 := (val_parts p (z-k)).2
   have h2 := (val_parts p z).2
   by_cases hz : z = 0
-  · rw [hz, zero_sub, padicValRat.neg] at h1
+  · rw [hz, zero_sub]
+    rw [hz, zero_sub, padicValRat.neg] at h1
     rw [hz, padicValRat.zero] at h2
     omega
   by_cases ht : z-k = 0
-  · rw [ht, padicValRat.zero] at h1
+  · rw [ht, sub_eq_zero.mp ht]
+    rw [ht, padicValRat.zero] at h1
     rw [sub_eq_zero.mp ht] at h2
     omega
   have ha := padicValRat.min_le_padicValRat_add (p := p)
@@ -164,13 +167,73 @@ theorem next_depth (p : ℕ) [Fact p.Prime] {u v U V : ℚ} (k : ℕ)
       rw [hd, zero_pow (by decide : 2 ≠ 0), mul_zero] at hn
       have hz := (mul_eq_zero.mp hn).resolve_left hk
       simp [hz, hd]
-    rw [chart_step hc hx hy hu hd, translate_den p _ _ (padicValRat.zero_le_padicValRat_of_nat k)]
+    rw [chart_step hc hx hy hu hd, translate_den p _ _ (zero_le_padicValRat_of_nat k)]
     have hn : (1 : ℚ) + (k : ℚ)^2 = ↑(1+k^2 : ℕ) := by simp
-    rw [quotient_den p _ _ hk (by rw [hn]; exact padicValRat.zero_le_padicValRat_of_nat _), hn]
+    rw [quotient_den p _ _ hk (by rw [hn]; exact zero_le_padicValRat_of_nat _), hn]
     simp
+
+theorem spike_iff (hp : 2 < p) {u v U V : ℚ} (k L : ℕ)
+    (hc : u^2 + v^2 = 1) (hc' : U^2 + V^2 = 1)
+    (hx : (1 + (k : ℚ)^2)*U = (1-(k : ℚ)^2)*u - 2*k*v)
+    (hy : (1 + (k : ℚ)^2)*V = 2*k*u + (1-(k : ℚ)^2)*v) :
+    2*L < padicValInt p (1-U).num ↔
+      1+u ≠ 0 ∧ (v/(1+u)+k).num ≠ 0 ∧
+      (p : ℤ)^(padicValNat p (1+k^2)+L+1) ∣ (v/(1+u)+k).num := by
+  rw [circle_denominator hp U V hc', next_depth p k hc hx hy, padicValInt_dvd_iff]
+  by_cases hu : 1+u = 0
+  · simp [hu]
+  rw [if_neg hu, and_iff_right hu]
+  by_cases hz : (v/(1+u)+k).num = 0
+  · simp [hz]
+  rw [and_iff_right hz, or_iff_right hz]
+  omega
+
+open Filter
+
+/-- A conditional route to the full rational step. The missing hypothesis is
+    avoidance of a moving congruence at every sufficiently large index. -/
+theorem rational_step_of_avoidance
+    (avoid : ∀ u v : ℕ → ℚ, u 0 = 1 → v 0 = 0 →
+      (∀ n : ℕ, let k : ℚ := (n : ℚ)+1
+        (1+k^2)*u (n+1) = (1-k^2)*u n - 2*k*v n ∧
+        (1+k^2)*v (n+1) = 2*k*u n + (1-k^2)*v n) →
+      ∀ p : ℕ, p.Prime → p % 4 = 1 → ∀ ε : ℚ, 0 < ε →
+      ∀ᶠ n : ℕ in atTop, ∃ L : ℕ,
+        ((p : ℚ)-1) * ((2*L : ℕ) : ℚ) ≤ ε * ↑(n+1 : ℕ) ∧
+        (1+u n ≠ 0 → (v n/(1+u n)+↑(n+1 : ℕ)).num ≠ 0 →
+          ¬(p : ℤ)^(padicValNat p (1+(n+1)^2)+L+1) ∣ (v n/(1+u n)+↑(n+1 : ℕ)).num)) :
+    ∀ u v : ℕ → ℚ, u 0 = 1 → v 0 = 0 →
+      (∀ n : ℕ, let k : ℚ := (n : ℚ)+1
+        (1+k^2)*u (n+1) = (1-k^2)*u n - 2*k*v n ∧
+        (1+k^2)*v (n+1) = 2*k*u n + (1-k^2)*v n) →
+      ∀ p : ℕ, p.Prime → p % 4 = 1 → ∀ ε : ℚ, 0 < ε → ∀ᶠ n : ℕ in atTop,
+        ((p : ℚ)-1)*(padicValInt p (1-u n).num : ℚ) ≤ ε*(n : ℚ) := by
+  intro u v hu hv step p hp hm ε hε
+  letI : Fact p.Prime := ⟨hp⟩
+  have hp2 : 2 < p := by have := hp.two_le; omega
+  have hp0 : 0 ≤ (p : ℚ)-1 := sub_nonneg.mpr (by exact_mod_cast hp.one_lt.le)
+  have hc := unit_circle u v hu hv step
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (avoid u v hu hv step p hp hm ε hε)
+  apply eventually_atTop.2
+  refine ⟨N+1, ?_⟩
+  rintro (_ | n) hn
+  · omega
+  obtain ⟨L, hL, havoid⟩ := hN n (by omega)
+  have hs := step n
+  dsimp only at hs
+  have hi := spike_iff hp2 (n+1) L (hc n) (hc (n+1))
+    (by simpa only [Nat.cast_add, Nat.cast_one] using hs.1)
+    (by simpa only [Nat.cast_add, Nat.cast_one] using hs.2)
+  have hle : padicValInt p (1-u (n+1)).num ≤ 2*L := by
+    by_contra! h
+    obtain ⟨ha, hb, hd⟩ := hi.mp h
+    exact havoid ha hb hd
+  exact le_trans (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hle) hp0) hL
 
 end A105751Rational
 
 #print axioms A105751Rational.unit_circle
 #print axioms A105751Rational.circle_denominator
 #print axioms A105751Rational.next_depth
+#print axioms A105751Rational.spike_iff
+#print axioms A105751Rational.rational_step_of_avoidance
