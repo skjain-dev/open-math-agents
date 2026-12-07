@@ -1,6 +1,7 @@
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -81,7 +82,95 @@ theorem circle_denominator (hp : 2 < p) (u v : ℚ) (hc : u^2 + v^2 = 1) :
   · have he := padicValRat.min_le_padicValRat_add (p := p) hn
     omega
 
+theorem translate_den (p : ℕ) [Fact p.Prime] (z k : ℚ)
+    (hk : 0 ≤ padicValRat p k) :
+    padicValNat p (z-k).den = padicValNat p z.den := by
+  have h1 := (val_parts p (z-k)).2
+  have h2 := (val_parts p z).2
+  by_cases hz : z = 0
+  · rw [hz, zero_sub, padicValRat.neg] at h1
+    rw [hz, padicValRat.zero] at h2
+    omega
+  by_cases ht : z-k = 0
+  · rw [ht, padicValRat.zero] at h1
+    rw [sub_eq_zero.mp ht] at h2
+    omega
+  have ha := padicValRat.min_le_padicValRat_add (p := p)
+    (show z + -k ≠ 0 by rwa [← sub_eq_add_neg])
+  rw [padicValRat.neg, ← sub_eq_add_neg] at ha
+  have hb := padicValRat.min_le_padicValRat_add (p := p)
+    (show z-k+k ≠ 0 by rwa [sub_add_cancel])
+  rw [sub_add_cancel] at hb
+  omega
+
+theorem quotient_den (p : ℕ) [Fact p.Prime] (a x : ℚ) (ha : a ≠ 0)
+    (hv : 0 ≤ padicValRat p a) :
+    padicValNat p (a / x).den = padicValInt p x.num - padicValInt p a.num := by
+  by_cases hx : x = 0
+  · simp [hx]
+  have hd := (val_parts p (a/x)).2
+  rw [padicValRat.div ha hx] at hd
+  have hn := (val_parts p x).1
+  have hm := (val_parts p a).1
+  omega
+
+theorem chart_step {u v U V k : ℚ} (hc : u^2 + v^2 = 1)
+    (hx : (1 + k^2)*U = (1-k^2)*u - 2*k*v)
+    (hy : (1 + k^2)*V = 2*k*u + (1-k^2)*v)
+    (hu : 1+u ≠ 0) (hd : v/(1+u)+k ≠ 0) :
+    V/(1-U) = (1+k^2)/(v/(1+u)+k) - k := by
+  have he : (1+k^2)*(1-U) = (1+u)*(v/(1+u)+k)^2 := by
+    rw [mul_sub, mul_one, hx]
+    field_simp
+    nlinarith
+  have hn : 1-U ≠ 0 := by
+    intro h
+    rw [h, mul_zero] at he
+    exact mul_ne_zero hu (pow_ne_zero 2 hd) he.symm
+  have hf : (1+k^2)*V = (1+u)*(v/(1+u)+k)*(1-k*(v/(1+u))) := by
+    rw [hy]
+    field_simp
+    linear_combination k * hc
+  have hk : 1+k^2 ≠ 0 := by positivity
+  rw [← mul_div_mul_left V (1-U) hk, he, hf]
+  generalize v/(1+u) = t at hd ⊢
+  field_simp
+  ring
+
+theorem next_depth (p : ℕ) [Fact p.Prime] {u v U V : ℚ} (k : ℕ)
+    (hc : u^2 + v^2 = 1)
+    (hx : (1 + (k : ℚ)^2)*U = (1-(k : ℚ)^2)*u - 2*k*v)
+    (hy : (1 + (k : ℚ)^2)*V = 2*k*u + (1-(k : ℚ)^2)*v) :
+    padicValNat p (V/(1-U)).den =
+      if 1+u = 0 then 0 else
+        padicValInt p (v/(1+u)+k).num - padicValNat p (1+k^2) := by
+  have hk : (1 : ℚ) + (k : ℚ)^2 ≠ 0 := by positivity
+  split
+  next hu =>
+    have h : u = -1 := by linarith
+    have hv : v = 0 := by nlinarith [sq_nonneg v]
+    rw [h, hv] at hx hy
+    have he : (1+(k : ℚ)^2)*(1-U) = 2 := by rw [mul_sub, hx]; ring
+    rw [← mul_div_mul_left V (1-U) hk, he, hy]
+    have ht : (2*(k : ℚ)*(-1)+(1-(k : ℚ)^2)*0)/2 = -(k : ℚ) := by ring
+    rw [ht]
+    simp
+  next hu =>
+    by_cases hd : v/(1+u)+(k : ℚ) = 0
+    · have hn : (1+(k : ℚ)^2)*(1-U) = (1+u)*(v/(1+u)+k)^2 := by
+        rw [mul_sub, mul_one, hx]
+        field_simp
+        nlinarith
+      rw [hd, zero_pow (by decide : 2 ≠ 0), mul_zero] at hn
+      have hz := (mul_eq_zero.mp hn).resolve_left hk
+      simp [hz, hd]
+    rw [chart_step hc hx hy hu hd, translate_den p _ _ (padicValRat.zero_le_padicValRat_of_nat k)]
+    have hn : (1 : ℚ) + (k : ℚ)^2 = ↑(1+k^2 : ℕ) := by simp
+    rw [quotient_den p _ _ hk (by rw [hn]; exact padicValRat.zero_le_padicValRat_of_nat _), hn]
+    simp
+
 end A105751Rational
 
 #print axioms A105751Rational.unit_circle
 #print axioms A105751Rational.circle_denominator
+#print axioms A105751Rational.next_depth
