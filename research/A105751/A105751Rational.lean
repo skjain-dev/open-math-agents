@@ -169,8 +169,9 @@ theorem next_depth (p : ℕ) [Fact p.Prime] {u v U V : ℚ} (k : ℕ)
       simp [hz, hd]
     rw [chart_step hc hx hy hu hd, translate_den p _ _ (zero_le_padicValRat_of_nat k)]
     have hn : (1 : ℚ) + (k : ℚ)^2 = ↑(1+k^2 : ℕ) := by simp
-    rw [quotient_den p _ _ hk (by rw [hn]; exact zero_le_padicValRat_of_nat _), hn]
-    simp
+    have cast_num (m : ℕ) : padicValInt p (m : ℚ).num = padicValNat p m := by
+      simp
+    rw [quotient_den p _ _ hk (by rw [hn]; exact zero_le_padicValRat_of_nat _), hn, cast_num]
 
 theorem spike_iff (hp : 2 < p) {u v U V : ℚ} (k L : ℕ)
     (hc : u^2 + v^2 = 1) (hc' : U^2 + V^2 = 1)
@@ -209,7 +210,7 @@ theorem rational_step_of_avoidance
       ∀ p : ℕ, p.Prime → p % 4 = 1 → ∀ ε : ℚ, 0 < ε → ∀ᶠ n : ℕ in atTop,
         ((p : ℚ)-1)*(padicValInt p (1-u n).num : ℚ) ≤ ε*(n : ℚ) := by
   intro u v hu hv step p hp hm ε hε
-  letI : Fact p.Prime := ⟨hp⟩
+  let _ : Fact p.Prime := ⟨hp⟩
   have hp2 : 2 < p := by have := hp.two_le; omega
   have hp0 : 0 ≤ (p : ℚ)-1 := sub_nonneg.mpr (by exact_mod_cast hp.one_lt.le)
   have hc := unit_circle u v hu hv step
