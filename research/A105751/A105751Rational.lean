@@ -337,8 +337,14 @@ theorem derivative_depth_at_scale (p : ℕ) [Fact p.Prime] (m n : ℕ)
     rw [Finset.sum_range_succ]
     positivity
   · exact scaled_sum_integral p m (n+1) hall (fun k => k) rfl (fun _ hk => hk)
-  · simpa only [Nat.cast_pow, radialSum] using
-      scaled_sum_integral p m (n+1) hall (fun k => k^2) (by decide) (fun _ hk => by positivity)
+  · have hr : radialSum (n+1) =
+        ∑ k ∈ Finset.range (n+1+1), (↑(k^2 : ℕ) : ℚ) / (1+(k : ℚ)^2) := by
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [Nat.cast_pow]
+    rw [hr]
+    exact scaled_sum_integral p m (n+1) hall (fun k => k^2) (by decide)
+      (fun _ hk => by positivity)
 
 end A105751Rational
 
