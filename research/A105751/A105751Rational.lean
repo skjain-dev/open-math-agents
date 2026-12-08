@@ -1,4 +1,5 @@
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -233,8 +234,111 @@ theorem rational_step_of_avoidance
 
 end A105751Rational
 
+namespace A105751Local
+
+variable {R : Type*} [CommRing R] (ρ : R →+* ZMod 5)
+
+/-- The residue of a divided difference on the kernel of the residue map. -/
+def Slope (f : R → R) (d : ZMod 5) : Prop :=
+  ∀ x y, ρ x = 0 → ρ y = 0 → ∃ w, f x - f y = (x-y)*w ∧ ρ w = d
+
+theorem Slope.value {f : R → R} {d : ZMod 5} (hf : Slope ρ f d)
+    {x : R} (hx : ρ x = 0) : ρ (f x) = ρ (f 0) := by
+  obtain ⟨w, hw, _⟩ := hf x 0 hx (map_zero ρ)
+  have h := congrArg ρ hw
+  simpa [hx, sub_eq_zero] using h
+
+theorem slope_mul {f g : R → R} {d e : ZMod 5}
+    (hf : Slope ρ f d) (hg : Slope ρ g e) :
+    Slope ρ (fun t => f t * g t) (d * ρ (g 0) + ρ (f 0) * e) := by
+  intro x y hx hy
+  obtain ⟨w, hw, hw'⟩ := hf x y hx hy
+  obtain ⟨z, hz, hz'⟩ := hg x y hx hy
+  refine ⟨w * g x + f y * z, ?_, ?_⟩
+  · linear_combination g x * hw + f y * hz
+  · rw [map_add, map_mul, map_mul, hw', hz', Slope.value ρ hg hx, Slope.value ρ hf hy]
+
+/-- Any number of lower-depth factors can be absorbed into a flat multiplier. -/
+theorem flat_product {ι : Type*} (s : Finset ι) (b c : ι → R)
+    (hc : ∀ j ∈ s, ρ (c j) = 0) :
+    Slope ρ (fun t => ∏ j ∈ s, (b j + c j * t)) 0 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    intro x y _ _
+    exact ⟨0, by simp, map_zero ρ⟩
+  | @insert i s hi ih =>
+    have hf : Slope ρ (fun t => b i + c i * t) 0 := by
+      intro x y _ _
+      exact ⟨c i, by ring, hc i (by simp)⟩
+    have hg := ih (fun j hj => hc j (Finset.mem_insert_of_mem hj))
+    simpa only [Finset.prod_insert hi, zero_mul, mul_zero, add_zero] using slope_mul ρ hf hg
+
+def segment (i : Fin 3) (a : R) : R :=
+  if i = 0 then 1 else if i = 1 then a else a*(a+1)
+
+def derivative (i : Fin 3) (a : ZMod 5) : ZMod 5 :=
+  if i = 0 then 0 else if i = 1 then 1 else 2*a+1
+
+theorem segment_slope (i : Fin 3) (a c : R) :
+    Slope ρ (fun t => segment i (a+c*t)) (ρ c * derivative i (ρ a)) := by
+  intro x y hx hy
+  by_cases h : i = 0
+  · exact ⟨0, by simp [segment, h], by simp [derivative, h]⟩
+  by_cases h' : i = 1
+  · exact ⟨c, by simp [segment, h, h']; ring, by simp [derivative, h, h']⟩
+  refine ⟨c*(2*a+c*x+c*y+1), ?_, ?_⟩
+  · simp only [segment, h, h', if_false]
+    ring
+  · simp [derivative, h, h', hx, hy]
+
+theorem critical_table : ∀ (i j : Fin 3) (a : ZMod 5),
+    i.val+j.val > 0 → i.val ≤ j.val+1 → j.val ≤ i.val+1 →
+    segment i a ≠ 0 → segment j (1-a) ≠ 0 →
+    derivative i a * segment j (1-a) + segment i a * derivative j (1-a) ≠ 0 := by
+  decide +kernel
+
+theorem scaled_segment (f : R → R) (hf : Slope ρ f 0) (i : Fin 3) (a c : R) :
+    Slope ρ (fun t => f t * segment i (a+c*t))
+      (ρ (f 0) * (ρ c * derivative i (ρ a))) := by
+  simpa only [zero_mul, zero_add] using slope_mul ρ hf (segment_slope ρ i a c)
+
+theorem map_segment (i : Fin 3) (a : R) : ρ (segment i a) = segment i (ρ a) := by
+  unfold segment
+  split_ifs <;> simp
+
+/-- For a tied pair of nonzero leading residues, the normalized difference
+    preserves all distances inside the zero residue class. -/
+theorem local_isometry (f g : R → R) (hf : Slope ρ f 0) (hg : Slope ρ g 0)
+    (i j : Fin 3) (a : R) (hpos : i.val+j.val > 0)
+    (hij : i.val ≤ j.val+1) (hji : j.val ≤ i.val+1)
+    (htie : ρ (f 0 * segment i a) = ρ (g 0 * segment j (1-a)))
+    (hne : ρ (f 0 * segment i a) ≠ 0) :
+    let G := fun t => f t * segment i (a+t) - g t * segment j (1-a-t)
+    ∀ x y, ρ x = 0 → ρ y = 0 → ∃ w, G x - G y = (x-y)*w ∧ ρ w ≠ 0 := by
+  intro G x y hx hy
+  let _ : Fact (Nat.Prime 5) := ⟨by decide⟩
+  obtain ⟨b, hb, hb'⟩ := scaled_segment ρ f hf i a 1 x y hx hy
+  obtain ⟨c, hc, hc'⟩ := scaled_segment ρ g hg j (1-a) (-1) x y hx hy
+  simp only [one_mul, neg_one_mul, ← sub_eq_add_neg, map_one, map_neg, map_sub] at hb hc hb' hc'
+  refine ⟨b-c, ?_, ?_⟩
+  · dsimp [G]
+    linear_combination hb - hc
+  · rw [map_mul, map_segment] at hne
+    rw [map_mul, map_mul, map_segment, map_segment, map_sub, map_one] at htie
+    have hfi := (mul_ne_zero_iff.mp hne)
+    have hgj := mul_ne_zero_iff.mp (htie ▸ hne : ρ (g 0) * segment j (1-ρ a) ≠ 0)
+    have htab := critical_table i j (ρ a) hpos hij hji hfi.2 hgj.2
+    rw [map_sub, hb', hc']
+    intro h
+    apply mul_ne_zero hfi.1 htab
+    linear_combination segment j (1-ρ a) * h + derivative j (1-ρ a) * htie
+
+end A105751Local
+
 #print axioms A105751Rational.unit_circle
 #print axioms A105751Rational.circle_denominator
 #print axioms A105751Rational.next_depth
 #print axioms A105751Rational.spike_iff
 #print axioms A105751Rational.rational_step_of_avoidance
+#print axioms A105751Local.local_isometry
