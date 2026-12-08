@@ -291,6 +291,55 @@ theorem log_derivative_depth (p : ℕ) [Fact p.Prime] (A B E q : ℚ) (n : ℕ)
   rw [h, translate_den p _ _ (by rw [padicValRat.neg]; exact hr0),
     scale_den p _ _ hs hs0]
 
+/-- Clearing the largest depth among the individual norms suffices for
+    both rational sums, even if cancellation raises their valuations. -/
+theorem scaled_sum_integral (p : ℕ) [Fact p.Prime] (m n : ℕ)
+    (h : ∀ k ≤ n, padicValNat p (1+k^2) ≤ m) (f : ℕ → ℕ)
+    (hf : f 0 = 0) (hpos : ∀ k : ℕ, 0 < k → 0 < f k) :
+    0 ≤ padicValRat p ((p : ℚ)^m *
+      ∑ k ∈ Finset.range (n+1), (f k : ℚ) / (1+(k : ℚ)^2)) := by
+  have hp : p.Prime := Fact.out
+  induction n with
+  | zero => simp [hf]
+  | succ n ih =>
+    have hrest := ih (fun k hk => h k (by omega))
+    have hterm : 0 ≤ padicValRat p ((p : ℚ)^m *
+        ((f (n+1) : ℚ) / (1+((n+1 : ℕ) : ℚ)^2))) := by
+      have hp' := hp.pos
+      have hk := hpos (n+1) (by omega)
+      have hc : (1 : ℚ) + ((n+1 : ℕ) : ℚ)^2 = ↑(1+(n+1)^2 : ℕ) := by simp
+      rw [hc, padicValRat.mul (by positivity) (by positivity),
+        padicValRat.div (by positivity) (by positivity), padicValRat.pow,
+        padicValRat.self hp.one_lt, padicValRat.of_nat, padicValRat.of_nat, mul_one]
+      have := h (n+1) (by omega)
+      omega
+    rw [Finset.sum_range_succ, mul_add]
+    apply le_trans (le_min hrest hterm)
+    apply padicValRat.min_le_padicValRat_add
+    have hp' := hp.pos
+    have hk := hpos (n+1) (by omega)
+    positivity
+
+theorem derivative_depth_at_scale (p : ℕ) [Fact p.Prime] (m n : ℕ)
+    (hall : ∀ k ≤ n+1, padicValNat p (1+k^2) ≤ m)
+    (A B D E : ℕ → ℚ) (hd : D 0 = 0) (he : E 0 = 0)
+    (step : ∀ j : ℕ, let k : ℚ := (j : ℚ)+1
+      A (j+1) = A j - k*B j ∧ B (j+1) = B j + k*A j ∧
+      D (j+1) = D j - k*E j - k*B j ∧ E (j+1) = E j + k*D j + k*A j)
+    (hb : B (n+1) ≠ 0) :
+    padicValNat p ((p : ℚ)^m * E (n+1) / B (n+1)).den =
+      padicValNat p (A (n+1) / B (n+1)).den -
+        padicValInt p ((p : ℚ)^m * angleSum (n+1)).num := by
+  have hp : p.Prime := Fact.out
+  have hp' := hp.pos
+  apply log_derivative_depth p _ _ _ _ _ hb (product_derivative A B D E hd he step (n+1)).2
+  · unfold angleSum
+    rw [Finset.sum_range_succ]
+    positivity
+  · exact scaled_sum_integral p m (n+1) hall (fun k => k) rfl (fun _ hk => hk)
+  · simpa only [Nat.cast_pow, radialSum] using
+      scaled_sum_integral p m (n+1) hall (fun k => k^2) (by decide) (fun _ hk => by positivity)
+
 end A105751Rational
 
 namespace A105751Local
@@ -403,3 +452,4 @@ end A105751Local
 #print axioms A105751Local.local_isometry
 #print axioms A105751Rational.product_derivative
 #print axioms A105751Rational.log_derivative_depth
+#print axioms A105751Rational.derivative_depth_at_scale
