@@ -1,0 +1,31 @@
+name: A105751 rational lemmas
+on:
+  push:
+    branches: [ci/a105751-lean-only-08dec]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: 0df444a360eaa60ab8c11dca51a86af692955474
+          path: mathlib
+          persist-credentials: false
+      - working-directory: mathlib
+        run: |
+          set -eo pipefail
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          src=../research/A105751/A105751Rational.lean
+          lake exe cache get $(awk '/^import Mathlib\./ {print $2}' "$src")
+          sha256sum "$src"
+          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$src" | tee "$RUNNER_TEMP/lean-audit"
+          grep -F "'A105751Rational.rational_step_of_avoidance' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/lean-audit"
+          grep -F "'A105751Local.local_isometry' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/lean-audit"
