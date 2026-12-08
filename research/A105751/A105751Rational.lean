@@ -232,6 +232,65 @@ theorem rational_step_of_avoidance
     exact havoid ha hb hd
   exact le_trans (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr hle) hp0) hL
 
+/-- Multiplication by a nonzero integral scalar removes precisely its
+    valuation from the denominator, with subtraction truncated at zero. -/
+theorem scale_den (p : ℕ) [Fact p.Prime] (s t : ℚ) (hs : s ≠ 0)
+    (hs0 : 0 ≤ padicValRat p s) :
+    padicValNat p (s*t).den = padicValNat p t.den - padicValInt p s.num := by
+  by_cases ht : t = 0
+  · simp [ht]
+  have h := (val_parts p (s*t)).2
+  rw [padicValRat.mul hs ht] at h
+  have ht' := (val_parts p t).2
+  have hs' := (val_parts p s).1
+  omega
+
+/-- The two sums in the logarithmic derivative of the Gaussian product. -/
+def angleSum (n : ℕ) : ℚ :=
+  ∑ k ∈ Finset.range (n+1), (k : ℚ) / (1+(k : ℚ)^2)
+
+def radialSum (n : ℕ) : ℚ :=
+  ∑ k ∈ Finset.range (n+1), (k : ℚ)^2 / (1+(k : ℚ)^2)
+
+/-- A and B are the coordinates of the product of 1+kix at x=1.
+    D and E are their derivatives there, using the product rule. -/
+theorem product_derivative (A B D E : ℕ → ℚ) (hd : D 0 = 0) (he : E 0 = 0)
+    (step : ∀ n : ℕ, let k : ℚ := (n : ℚ)+1
+      A (n+1) = A n - k*B n ∧ B (n+1) = B n + k*A n ∧
+      D (n+1) = D n - k*E n - k*B n ∧ E (n+1) = E n + k*D n + k*A n)
+    (n : ℕ) :
+    D n = radialSum n * A n - angleSum n * B n ∧
+    E n = radialSum n * B n + angleSum n * A n := by
+  induction n with
+  | zero => simp [angleSum, radialSum, hd, he]
+  | succ n ih =>
+    obtain ⟨ha, hb, hd', he'⟩ := step n
+    have hs : angleSum (n+1) = angleSum n + ((n : ℚ)+1)/(1+((n : ℚ)+1)^2) := by
+      unfold angleSum
+      rw [Finset.sum_range_succ]
+      simp only [Nat.cast_add, Nat.cast_one]
+    have hr : radialSum (n+1) = radialSum n + ((n : ℚ)+1)^2/(1+((n : ℚ)+1)^2) := by
+      unfold radialSum
+      rw [Finset.sum_range_succ]
+      simp only [Nat.cast_add, Nat.cast_one]
+    rw [hd', he', ha, hb, ih.1, ih.2, hs, hr]
+    constructor <;> field_simp <;> ring
+
+/-- Exact loss of depth on passing to the scaled logarithmic derivative.
+    At five the angle sum has unit scaled value in the maximal-depth model. -/
+theorem log_derivative_depth (p : ℕ) [Fact p.Prime] (A B E q : ℚ) (n : ℕ)
+    (hb : B ≠ 0) (he : E = radialSum n * B + angleSum n * A)
+    (hs : q*angleSum n ≠ 0) (hs0 : 0 ≤ padicValRat p (q*angleSum n))
+    (hr0 : 0 ≤ padicValRat p (q*radialSum n)) :
+    padicValNat p (q*E/B).den =
+      padicValNat p (A/B).den - padicValInt p (q*angleSum n).num := by
+  have h : q*E/B = (q*angleSum n)*(A/B) - (-(q*radialSum n)) := by
+    rw [he]
+    field_simp
+    ring
+  rw [h, translate_den p _ _ (by rw [padicValRat.neg]; exact hr0),
+    scale_den p _ _ hs hs0]
+
 end A105751Rational
 
 namespace A105751Local
@@ -342,3 +401,5 @@ end A105751Local
 #print axioms A105751Rational.spike_iff
 #print axioms A105751Rational.rational_step_of_avoidance
 #print axioms A105751Local.local_isometry
+#print axioms A105751Rational.product_derivative
+#print axioms A105751Rational.log_derivative_depth
