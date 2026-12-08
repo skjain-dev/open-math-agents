@@ -286,11 +286,11 @@ theorem segment_slope (i : Fin 3) (a c : R) :
   by_cases h : i = 0
   · exact ⟨0, by simp [segment, h], by simp [derivative, h]⟩
   by_cases h' : i = 1
-  · exact ⟨c, by simp [segment, h, h']; ring, by simp [derivative, h, h']⟩
+  · exact ⟨c, by simp [segment, h']; ring, by simp [derivative, h']⟩
   refine ⟨c*(2*a+c*x+c*y+1), ?_, ?_⟩
   · simp only [segment, h, h', if_false]
     ring
-  · simp [derivative, h, h', hx, hy]
+  · simp [derivative, h, h', hx, hy, two_mul]
 
 theorem critical_table : ∀ (i j : Fin 3) (a : ZMod 5),
     i.val+j.val > 0 → i.val ≤ j.val+1 → j.val ≤ i.val+1 →
