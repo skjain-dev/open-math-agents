@@ -9,10 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: research/A105751
-          persist-credentials: false
+      - name: Fetch the single Lean file at the triggering commit
+        run: |
+          src=research/A105751/A105751Rational.lean
+          mkdir -p research/A105751
+          curl -fsSL --retry 4 --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/$src" -o "$src"
       - uses: actions/checkout@v4
         with:
           repository: leanprover-community/mathlib4
@@ -29,3 +30,4 @@ jobs:
           sha256sum "$src"
           lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$src" | tee "$RUNNER_TEMP/lean-audit"
           grep -F "'A105751Rational.rational_step_of_avoidance' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/lean-audit"
+          grep -F "'A105751Local.local_isometry' depends on axioms: [propext, Classical.choice, Quot.sound]" "$RUNNER_TEMP/lean-audit"
