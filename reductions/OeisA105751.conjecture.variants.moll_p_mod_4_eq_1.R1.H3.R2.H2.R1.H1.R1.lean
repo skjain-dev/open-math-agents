@@ -45,8 +45,7 @@ private lemma hensel_neg_one_succ (k : ℕ) : ∃ r : ℕ, 5 ^ (k + 1) ∣ r ^ 2
     refine ⟨r + x * 5 ^ (k + 1), d + x ^ 2 * 5 ^ k, ?_⟩
     have hpow : 5 ^ (k + 1 + 1) = 5 ^ (k + 1) * 5 := pow_succ 5 (k + 1)
     have hpow2 : (5 ^ (k + 1)) ^ 2 = 5 ^ (k + 1 + 1) * 5 ^ k := by
-      rw [← pow_mul, hpow]
-      ring
+      rw [← pow_mul, ← pow_add, show (k + 1) * 2 = k + 1 + 1 + k by omega]
     calc
       (r + x * 5 ^ (k + 1)) ^ 2 + 1
           = (r ^ 2 + 1) + 2 * r * x * 5 ^ (k + 1) + x ^ 2 * (5 ^ (k + 1)) ^ 2 := by ring
@@ -61,6 +60,15 @@ private lemma critical_table_five (i j : Fin 5) (α : ZMod 5)
     (h2 : ∀ l : Fin 5, l.val < j.val → α - 1 - (l.val : ZMod 5) ≠ 0) :
     (∑ l ∈ range i.val, (α + (l : ZMod 5))⁻¹) -
       (∑ l ∈ range j.val, (α - 1 - (l : ZMod 5))⁻¹) ≠ 0 := by
+  have hsum_eq (m : ℕ) (hm : m ≤ 2) (f : ℕ → ZMod 5) :
+      ∑ l ∈ range m, f l = if m = 0 then 0 else if m = 1 then f 0 else f 0 + f 1 := by
+    rcases m with _ | _ | _ | m'
+    · simp
+    · simp [Finset.sum_range_succ]
+    · simp [Finset.sum_range_succ]
+    · omega
+  rw [hsum_eq i.val (by omega), hsum_eq j.val (by omega)]
+  revert i j α hpos hle hij hji h1 h2
   decide +kernel
 
 private lemma mod_pow_five_roots {m r k : ℕ} (hm : 1 ≤ m) (hr : 5 ^ (m + 1) ∣ r ^ 2 + 1) :
@@ -107,7 +115,7 @@ private lemma mod_pow_five_roots {m r k : ℕ} (hm : 1 ≤ m) (hr : 5 ^ (m + 1) 
     · left
       have hdvd := hpz.pow_dvd_of_dvd_mul_right m (not_both hsub) hprod
       have hzero := (ZMod.intCast_zmod_eq_zero_iff_dvd ((k : ℤ) - r) q).mpr
-        (by simpa only [q, Nat.cast_pow] using hdvd)
+        (by rw [show (q : ℤ) = (5 : ℤ) ^ m by dsimp [q]; norm_cast]; exact hdvd)
       push_cast at hzero
       have hkz' : (k : ZMod q) = (r : ZMod q) := sub_eq_zero.mp hzero
       rw [← hbz] at hkz'
@@ -116,7 +124,7 @@ private lemma mod_pow_five_roots {m r k : ℕ} (hm : 1 ≤ m) (hr : 5 ^ (m + 1) 
     · right
       have hdvd := hpz.pow_dvd_of_dvd_mul_left m hsub hprod
       have hzero := (ZMod.intCast_zmod_eq_zero_iff_dvd ((k : ℤ) + r) q).mpr
-        (by simpa only [q, Nat.cast_pow] using hdvd)
+        (by rw [show (q : ℤ) = (5 : ℤ) ^ m by dsimp [q]; norm_cast]; exact hdvd)
       push_cast at hzero
       have hkz' : (k : ZMod q) = -(r : ZMod q) := eq_neg_of_add_eq_zero_left hzero
       rw [← hb'z] at hkz'
@@ -239,6 +247,7 @@ private lemma sum_five_num_val_zero (n : ℕ) (hn : 2 ≤ n) :
         exact hunk k ((ZMod.natCast_eq_zero_iff (u k) 5).mp h)
       rw [← hu_prod]
       field_simp [hukz]
+      ring
     · have hlt : v k < m := lt_of_le_of_ne (hvk_le k hk) hvm
       have h5pow : (5 : ZMod 5) ^ (m - v k) = 0 := by
         rw [← Nat.sub_add_cancel (show 1 ≤ m - v k by omega), pow_add, pow_one]
@@ -343,17 +352,17 @@ private lemma sum_five_num_val_zero (n : ℕ) (hn : 2 ≤ n) :
     rw [hS_eq, Finset.sum_union hS_disj, hS1_sum, hS2_sum]
   -- Evaluate 2 * (k / u k) in ZMod 5 on both branches.
   obtain ⟨c, hc⟩ := hr
-  have hq_div5 : q = 5 * 5 ^ (m - 1) := by
-    conv_lhs => rw [show m = 1 + (m - 1) by omega, pow_add, pow_one]
+  have hdvd_ba : (q : ℤ) ∣ (b : ℤ) - r := by
+    refine ⟨-((r / q : ℕ) : ℤ), ?_⟩
+    have hdiv : q * (r / q) + b = r := Nat.div_add_mod r q
+    have hdivZ : (q : ℤ) * ((r / q : ℕ) : ℤ) + (b : ℤ) = (r : ℤ) := by exact_mod_cast hdiv
+    linarith
   let a : ℤ := ((b : ℤ) - r) / (q : ℤ)
   have hba : (b : ℤ) = (r : ℤ) + a * (q : ℤ) := by
-    have hdvd : (q : ℤ) ∣ (b : ℤ) - r := by
-      have hmod : (b : ℤ) % q = (r : ℤ) % q := by exact_mod_cast (Nat.mod_eq_of_lt hb_lt : b % q = r % q)
-      exact Int.dvd_of_emod_eq_zero (by rw [Int.sub_emod, hmod, sub_self, Int.zero_emod])
-    have := Int.ediv_mul_cancel hdvd
+    have := Int.ediv_mul_cancel hdvd_ba
     linarith
   have hb'a : (b' : ℤ) = -(r : ℤ) + (1 - a) * (q : ℤ) := by
-    have : (b' : ℤ) = (q : ℤ) - b := by exact_mod_cast (rfl : b' = q - b)
+    have : (b' : ℤ) = (q : ℤ) - b := by dsimp only [b']; omega
     rw [this, hba]
     ring
   let α : ZMod 5 := (a : ZMod 5)
@@ -410,6 +419,7 @@ private lemma sum_five_num_val_zero (n : ℕ) (hn : 2 ≤ n) :
     refine ⟨hα0, ?_⟩
     rw [hk_mod, huz]
     field_simp [hrz, hα0]
+    rw [div_self (by decide)]
   have hbr2 (l : ℕ) (hl : l < j) :
       α - 1 - (l : ZMod 5) ≠ 0 ∧
       2 * ((↑(b' + l * q) : ZMod 5) / (u (b' + l * q) : ZMod 5)) = -(α - 1 - (l : ZMod 5))⁻¹ := by
@@ -464,6 +474,7 @@ private lemma sum_five_num_val_zero (n : ℕ) (hn : 2 ≤ n) :
     refine ⟨hα0, ?_⟩
     rw [hk_mod, huz]
     field_simp [hrz, hα0]
+    rw [div_self (by decide)]
   -- Bounds on i and j: 0 < i + j, |i - j| <= 1, i + j <= 4.
   have hij_pos : 0 < i + j := by
     have hne : (range (n + 1)).Nonempty := ⟨0, mem_range.mpr (by omega)⟩
@@ -471,10 +482,7 @@ private lemma sum_five_num_val_zero (n : ℕ) (hn : 2 ≤ n) :
     have hk0S : k0 ∈ S := mem_filter.mpr ⟨hk0, hmax.symm⟩
     have hcard : 0 < S.card := Finset.card_pos.mpr ⟨k0, hk0S⟩
     have hi_card : i = S₁.card := by
-      have := hS1_sum (fun _ => (1 : ZMod 5))
-      simp only [sum_const, nsmul_eq_mul, mul_one] at this
-      -- Instead count via Finset.card_bij directly
-      symm
+      rw [← Finset.card_range i]
       refine Finset.card_bij (fun l _ => b + l * q) ?_ ?_ ?_
       · intro l hl
         rw [mem_range] at hl
@@ -489,7 +497,7 @@ private lemma sum_five_num_val_zero (n : ℕ) (hn : 2 ≤ n) :
         · have := Nat.div_add_mod k q; rw [hk2] at this; omega
         · have := Nat.div_add_mod k q; rw [hk2] at this; linarith
     have hj_card : j = S₂.card := by
-      symm
+      rw [← Finset.card_range j]
       refine Finset.card_bij (fun l _ => b' + l * q) ?_ ?_ ?_
       · intro l hl
         rw [mem_range] at hl
