@@ -1,7 +1,7 @@
-name: Verify A105751 p-adic Hensel lemmas
+name: Verify A105751 descent obstruction
 on:
   push:
-    branches: [ci/a105751-hensel-10dec]
+    branches: [ci/a105751-descent-10dec]
 permissions:
   contents: read
 jobs:
@@ -25,15 +25,15 @@ jobs:
           curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           df -h .
-          lake exe cache get Mathlib.NumberTheory.Padics.Hensel Mathlib.Tactic
+          lake exe cache get Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Tactic
 
       - name: Compile the lemmas and print their axioms
         working-directory: formal-conjectures
         run: |
           set -eo pipefail
           export PATH="$HOME/.elan/bin:$PATH"
-          cp ../A105751Hensel.lean A105751Hensel.lean
-          printf '\n#print axioms A105751.hensel_norm_at_zero\n#print axioms A105751.hensel_coefficients_at_zero\n#print axioms A105751.hensel_normalized_products\n#print axioms A105751.normalized_linear_product_coeffs\n#print axioms A105751.normalized_linear_coefficient\n#print axioms A105751.split_product_coordinates\n#print axioms A105751.split_coefficient_difference\n#print axioms A105751.clear_normalized_product\n#print axioms A105751.norm_root_transport\n#print axioms A105751.padic_five_sqrt_neg_one\n' >> A105751Hensel.lean
-          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false A105751Hensel.lean | tee "$RUNNER_TEMP/hensel.txt"
-          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/hensel.txt")" = 10
+          cp ../A105751Descent.lean A105751Descent.lean
+          printf '\n#print axioms A105751.prime_power_reflection_obstruction\n#print axioms A105751.descent_offset_residues\n' >> A105751Descent.lean
+          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false A105751Descent.lean | tee "$RUNNER_TEMP/hensel.txt"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/hensel.txt")" = 2
           ! grep -E 'sorryAx|nativeDecide' "$RUNNER_TEMP/hensel.txt"
