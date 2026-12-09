@@ -154,7 +154,7 @@ theorem product_derivative (A B D E : ℕ → ℚ) (hd : D 0 = 0) (he : E 0 = 0)
     constructor <;> field_simp <;> ring
 
 /-- Exact loss of depth on passing to the scaled logarithmic derivative.
-    At five the angle sum has unit scaled value in the maximal-depth model. -/
+    Both valuations on the right are natural numbers. -/
 theorem log_derivative_depth (p : ℕ) [Fact p.Prime] (A B E q : ℚ) (n : ℕ)
     (hb : B ≠ 0) (he : E = (∑ k ∈ range (n+1), (k : ℚ)^2 / (1+(k : ℚ)^2)) * B + (∑ k ∈ range (n+1), (k : ℚ) / (1+(k : ℚ)^2)) * A)
     (hs : q*(∑ k ∈ range (n+1), (k : ℚ) / (1+(k : ℚ)^2)) ≠ 0) (hs0 : 0 ≤ padicValRat p (q*(∑ k ∈ range (n+1), (k : ℚ) / (1+(k : ℚ)^2))))
@@ -210,8 +210,7 @@ theorem derivative_depth_at_scale (p : ℕ) [Fact p.Prime] (m n : ℕ)
   have hp : p.Prime := Fact.out
   have hp' := hp.pos
   apply log_derivative_depth p _ _ _ _ _ hb (product_derivative A B D E hd he step (n+1)).2
-  · unfold angleSum
-    rw [Finset.sum_range_succ]
+  · rw [Finset.sum_range_succ]
     positivity
   · exact scaled_sum_integral p m (n+1) hall (fun k => k) rfl (fun _ hk => hk)
   · have hr : (∑ k ∈ range (n+1+1), (k : ℚ)^2 / (1+(k : ℚ)^2)) =
@@ -258,7 +257,6 @@ lemma coords_chart (u v A B : ℕ → ℚ) (hu : u 0 = 1) (hv : v 0 = 0)
       let k : ℚ := (m : ℚ) + 1
       obtain ⟨hsu, hsv⟩ := step m
       obtain ⟨hA, hB⟩ := hab m
-      dsimp only at hsu hsv hA hB
       have hq' : A (m+1)^2 + B (m+1)^2 =
           (1+k^2) * (A m^2+B m^2) := by
         rw [hA, hB]
