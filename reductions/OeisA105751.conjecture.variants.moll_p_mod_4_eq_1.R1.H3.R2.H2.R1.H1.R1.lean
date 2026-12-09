@@ -40,7 +40,7 @@ private lemma hensel_neg_one_succ (k : ℕ) : ∃ r : ℕ, 5 ^ (k + 1) ∣ r ^ 2
     have hx : (2 * r * x + c : ZMod 5) = 0 := by
       have hxv : (x : ZMod 5) = -(c : ZMod 5) / (2 * (r : ZMod 5)) := ZMod.natCast_zmod_val _
       push_cast
-      rw [hxv, ← mul_assoc, mul_div_cancel₀ _ h2r, neg_add_cancel]
+      rw [hxv, mul_div_cancel₀ _ h2r, neg_add_cancel]
     obtain ⟨d, hd⟩ := (ZMod.natCast_eq_zero_iff (2 * r * x + c) 5).mp (by simpa using hx)
     refine ⟨r + x * 5 ^ (k + 1), d + x ^ 2 * 5 ^ k, ?_⟩
     have hpow : 5 ^ (k + 1 + 1) = 5 ^ (k + 1) * 5 := pow_succ 5 (k + 1)
