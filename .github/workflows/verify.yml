@@ -1,19 +1,13 @@
-name: Verify the A105751 sum proof and root reduction
+name: Verify A105751 p-adic Hensel lemmas
 on:
   push:
-    branches: [ci/a105751-root-review-09dec]
+    branches: [ci/a105751-hensel-10dec]
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 55
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - check: moving-root
-            file: reductions/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R1.H2.R1.lean
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,34 +25,15 @@ jobs:
           curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
           df -h .
-          lake exe cache get Mathlib
-      - name: Run the upstream checker
-        env:
-          FILE: ${{ matrix.file }}
+          lake exe cache get Mathlib.NumberTheory.Padics.Hensel Mathlib.Tactic
+
+      - name: Compile the lemmas and print their axioms
+        working-directory: formal-conjectures
         run: |
-          set -uo pipefail
-          set +e
+          set -eo pipefail
           export PATH="$HOME/.elan/bin:$PATH"
-          export OMA_FC="$GITHUB_WORKSPACE/formal-conjectures"
-          sha256sum "$FILE"
-          tools/check.sh "$FILE" "$RUNNER_TEMP/verdict.json"
-          rc=$?
-          cat "$RUNNER_TEMP/verdict.json"
-          exit "$rc"
-      - name: Collect complete compiler diagnostics
-        if: failure()
-        env:
-          FILE: ${{ matrix.file }}
-        run: |
-          export PATH="$HOME/.elan/bin:$PATH"
-          cd formal-conjectures
-          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --json "$GITHUB_WORKSPACE/$FILE" > "$RUNNER_TEMP/full-lean.jsonl" 2>&1 || true
-      - name: Retain checker verdict
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: verdict-${{ matrix.check }}
-          path: |
-            ${{ runner.temp }}/verdict.json
-            ${{ runner.temp }}/full-lean.jsonl
-          if-no-files-found: ignore
+          cp ../A105751Hensel.lean A105751Hensel.lean
+          printf '\n#print axioms A105751.hensel_norm_at_zero\n#print axioms A105751.padic_five_sqrt_neg_one\n' >> A105751Hensel.lean
+          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false A105751Hensel.lean | tee "$RUNNER_TEMP/hensel.txt"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/hensel.txt")" = 2
+          ! grep -E 'sorryAx|nativeDecide' "$RUNNER_TEMP/hensel.txt"
