@@ -83,7 +83,7 @@ theorem normalized_linear_product_coeffs {R ι : Type*} [CommRing R]
       constructor
       · simp [ih.1]
       · simp [derivative_mul, ih.1, ih.2]
-  simpa only [← coeff_zero_eq_eval_zero, coeff_derivative, zero_add, Nat.cast_one, mul_one, one_mul]
+  simpa only [← coeff_zero_eq_eval_zero, coeff_derivative, Nat.cast_zero, zero_add, mul_one]
     using h
 
 theorem normalized_linear_coefficient {p : ℕ} [Fact p.Prime] (a b d q : ℤ_[p])
@@ -124,6 +124,15 @@ theorem split_coefficient_difference {K : Type*} [Field K] {r : K} (hr : r ^ 2 =
   have hn := mul_ne_zero_iff.mp (hprod.symm ▸ hk)
   rw [← hprod]
   field_simp [hn.1, hn.2]
+  <;> ring
+
+theorem clear_normalized_product {K ι : Type*} [Field K] (s : Finset ι)
+    (a b : ι → K) (x : K) (ha : ∀ i ∈ s, a i ≠ 0) :
+    (∏ i ∈ s, a i) * (∏ i ∈ s, (1 + (b i / a i) * x)) =
+      ∏ i ∈ s, (a i + b i * x) := by
+  rw [← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i hi => ?_
+  field_simp [ha i hi]
   <;> ring
 
 theorem norm_root_transport {p : ℕ} [Fact p.Prime] (r q z : ℤ_[p])
