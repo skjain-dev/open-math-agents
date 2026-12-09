@@ -40,7 +40,7 @@ private lemma hensel_neg_one_succ (k : ℕ) : ∃ r : ℕ, 5 ^ (k + 1) ∣ r ^ 2
     have hx : (2 * r * x + c : ZMod 5) = 0 := by
       have hxv : (x : ZMod 5) = -(c : ZMod 5) / (2 * (r : ZMod 5)) := ZMod.natCast_zmod_val _
       push_cast
-      rw [hxv, mul_assoc, mul_div_cancel₀ _ h2r, neg_add_cancel]
+      rw [hxv, ← mul_assoc, mul_div_cancel₀ _ h2r, neg_add_cancel]
     obtain ⟨d, hd⟩ := (ZMod.natCast_eq_zero_iff (2 * r * x + c) 5).mp (by simpa using hx)
     refine ⟨r + x * 5 ^ (k + 1), d + x ^ 2 * 5 ^ k, ?_⟩
     have hpow : 5 ^ (k + 1 + 1) = 5 ^ (k + 1) * 5 := pow_succ 5 (k + 1)
@@ -64,7 +64,7 @@ private lemma critical_table_five (i j : Fin 5) (α : ZMod 5)
       ∑ l ∈ range m, f l = if m = 0 then 0 else if m = 1 then f 0 else f 0 + f 1 := by
     rcases m with _ | _ | _ | m'
     · simp
-    · simp [Finset.sum_range_succ]
+    · simp
     · simp [Finset.sum_range_succ]
     · omega
   rw [hsum_eq i.val (by omega), hsum_eq j.val (by omega)]
@@ -100,7 +100,9 @@ private lemma mod_pow_five_roots {m r k : ℕ} (hm : 1 ≤ m) (hr : 5 ^ (m + 1) 
   · intro hk
     have hpz : Prime (5 : ℤ) := Nat.prime_iff_prime_int.mp (by decide)
     have hkz : (5 : ℤ) ^ m ∣ 1 + (k : ℤ) ^ 2 := by exact_mod_cast hk
-    have hrz : (5 : ℤ) ^ m ∣ 1 + (r : ℤ) ^ 2 := by exact_mod_cast hqr
+    have hrz : (5 : ℤ) ^ m ∣ 1 + (r : ℤ) ^ 2 := by
+      have hqr' : 5 ^ m ∣ 1 + r ^ 2 := by rw [Nat.add_comm]; exact hqr
+      exact_mod_cast hqr'
     have hprod : (5 : ℤ) ^ m ∣ ((k : ℤ) - r) * ((k : ℤ) + r) := by
       rw [show ((k : ℤ) - r) * ((k : ℤ) + r) = (1 + (k : ℤ) ^ 2) - (1 + (r : ℤ) ^ 2) by ring]
       exact dvd_sub hkz hrz
@@ -111,11 +113,11 @@ private lemma mod_pow_five_roots {m r k : ℕ} (hm : 1 ≤ m) (hr : 5 ^ (m + 1) 
         rw [show (2 : ℤ) * r = ((k : ℤ) + r) - ((k : ℤ) - r) by ring]
         exact dvd_sub hadd hsub
       exact (hpz.dvd_or_dvd htwoR).elim hpTwo hpr
+    have hqZ : (q : ℤ) = (5 : ℤ) ^ m := Nat.cast_pow 5 m
     by_cases hsub : (5 : ℤ) ∣ (k : ℤ) - r
     · left
       have hdvd := hpz.pow_dvd_of_dvd_mul_right m (not_both hsub) hprod
-      have hzero := (ZMod.intCast_zmod_eq_zero_iff_dvd ((k : ℤ) - r) q).mpr
-        (by rw [show (q : ℤ) = (5 : ℤ) ^ m by dsimp [q]; norm_cast]; exact hdvd)
+      have hzero := (ZMod.intCast_zmod_eq_zero_iff_dvd ((k : ℤ) - r) q).mpr (hqZ ▸ hdvd)
       push_cast at hzero
       have hkz' : (k : ZMod q) = (r : ZMod q) := sub_eq_zero.mp hzero
       rw [← hbz] at hkz'
@@ -123,8 +125,7 @@ private lemma mod_pow_five_roots {m r k : ℕ} (hm : 1 ≤ m) (hr : 5 ^ (m + 1) 
       rwa [Nat.mod_eq_of_lt hb_lt] at hmod
     · right
       have hdvd := hpz.pow_dvd_of_dvd_mul_left m hsub hprod
-      have hzero := (ZMod.intCast_zmod_eq_zero_iff_dvd ((k : ℤ) + r) q).mpr
-        (by rw [show (q : ℤ) = (5 : ℤ) ^ m by dsimp [q]; norm_cast]; exact hdvd)
+      have hzero := (ZMod.intCast_zmod_eq_zero_iff_dvd ((k : ℤ) + r) q).mpr (hqZ ▸ hdvd)
       push_cast at hzero
       have hkz' : (k : ZMod q) = -(r : ZMod q) := eq_neg_of_add_eq_zero_left hzero
       rw [← hb'z] at hkz'
@@ -132,7 +133,8 @@ private lemma mod_pow_five_roots {m r k : ℕ} (hm : 1 ≤ m) (hr : 5 ^ (m + 1) 
       rwa [Nat.mod_eq_of_lt hb'_lt] at hmod
   · intro h
     have hsq : ((1 + k ^ 2 : ℕ) : ZMod q) = 0 := by
-      have hrz : ((1 + r ^ 2 : ℕ) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff (1 + r ^ 2) q).mpr hqr
+      have hrz : ((1 + r ^ 2 : ℕ) : ZMod q) = 0 :=
+        (ZMod.natCast_eq_zero_iff (1 + r ^ 2) q).mpr (by rw [Nat.add_comm]; exact hqr)
       rcases h with hk | hk
       · have hkz : (k : ZMod q) = (r : ZMod q) := by
           rw [← ZMod.natCast_mod k q, hk, ZMod.natCast_mod]
