@@ -926,7 +926,7 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
       have hz := sum_five_num_val_zero n hn
       dsimp only at hz
       simp only [Nat.cast_ofNat]
-      rw [hz]
+      rw [hz, Nat.cast_zero, mul_zero]
       positivity
     · exact hsum p hp hmod hgt (ε/4) (by positivity)
   have ht := hder A B D E ha hb hd he hstep p hp hmod (ε/4) (by positivity)
