@@ -33,7 +33,7 @@ jobs:
           set -eo pipefail
           export PATH="$HOME/.elan/bin:$PATH"
           cp ../A105751Descent.lean A105751Descent.lean
-          printf '\n#print axioms A105751.prime_power_reflection_obstruction\n#print axioms A105751.descent_offset_residues\n' >> A105751Descent.lean
+          printf '\n#print axioms A105751.prime_power_reflection_obstruction\n#print axioms A105751.five_reflection_obstruction_of_depth\n#print axioms A105751.descent_split_modEq\n#print axioms A105751.descent_offset_residues\n' >> A105751Descent.lean
           lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false A105751Descent.lean | tee "$RUNNER_TEMP/hensel.txt"
-          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/hensel.txt")" = 2
+          test "$(grep -Ec 'depends on axioms|does not depend on any axioms' "$RUNNER_TEMP/hensel.txt")" = 4
           ! grep -E 'sorryAx|nativeDecide' "$RUNNER_TEMP/hensel.txt"

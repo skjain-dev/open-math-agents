@@ -1,3 +1,4 @@
+import Mathlib.Data.Int.ModEq
 import Mathlib.Tactic
 
 /-! Arithmetic certificates for the obstruction to a single reflected descent. -/
@@ -23,6 +24,15 @@ theorem prime_power_reflection_obstruction (p m a c s j : ℕ) (hp : 1 < p)
     omega
   exact ⟨hq, by omega⟩
 
+theorem five_reflection_obstruction_of_depth (m a c s j b : ℕ)
+    (hc : 0 < c) (hcs : c + s = 5 ^ m + a) (hdvd : 5 ^ j ∣ c)
+    (hb : b < 5 ^ j) (hroot : 5 ^ j ∣ 1 + b ^ 2)
+    (hdepth : ∀ k ≤ s, ¬5 ^ j ∣ 1 + k ^ 2) : 5 ^ m ≤ c ∧ s ≤ a := by
+  have hs : s < 5 ^ j := by
+    by_contra! h
+    exact hdepth b (by omega) hroot
+  exact prime_power_reflection_obstruction 5 m a c s j (by decide) hc hcs hdvd hs
+
 /-- The two coordinates of the Gaussian prefix product. -/
 def descentCoordinates : ℕ → ℤ × ℤ
   | 0 => (1, 0)
@@ -32,6 +42,11 @@ def descentCoordinates : ℕ → ℤ × ℤ
 
 def descentSplitResidue (n : ℕ) (r : ℤ) : ℤ :=
   (descentCoordinates n).1 + r * (descentCoordinates n).2
+
+theorem descent_split_modEq (n : ℕ) {d r r' : ℤ} (h : Int.ModEq d r r') :
+    Int.ModEq d (descentSplitResidue n r) (descentSplitResidue n r') := by
+  simpa only [descentSplitResidue] using
+    (h.mul_right (descentCoordinates n).2).add_left (descentCoordinates n).1
 
 /-- The modulus in each entry is one power of five beyond the exact depth. -/
 theorem descent_offset_residues :
