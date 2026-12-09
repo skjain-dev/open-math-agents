@@ -924,7 +924,8 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
     rcases (by omega : p = 5 ∨ 5 < p) with rfl | hgt
     · filter_upwards [eventually_ge_atTop 2] with n hn
       have hz := sum_five_num_val_zero n hn
-      dsimp only at hz ⊢
+      dsimp only at hz
+      simp only [Nat.cast_ofNat]
       rw [hz]
       positivity
     · exact hsum p hp hmod hgt (ε/4) (by positivity)
