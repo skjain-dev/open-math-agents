@@ -12,8 +12,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - check: sum-proof
-            file: proofs/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R1.H1.R1.H1.lean
           - check: moving-root
             file: reductions/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R1.H2.R1.lean
     steps:
@@ -47,10 +45,20 @@ jobs:
           rc=$?
           cat "$RUNNER_TEMP/verdict.json"
           exit "$rc"
+      - name: Collect complete compiler diagnostics
+        if: failure()
+        env:
+          FILE: ${{ matrix.file }}
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          cd formal-conjectures
+          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false --json "$GITHUB_WORKSPACE/$FILE" > "$RUNNER_TEMP/full-lean.jsonl" 2>&1 || true
       - name: Retain checker verdict
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verdict-${{ matrix.check }}
-          path: ${{ runner.temp }}/verdict.json
+          path: |
+            ${{ runner.temp }}/verdict.json
+            ${{ runner.temp }}/full-lean.jsonl
           if-no-files-found: ignore

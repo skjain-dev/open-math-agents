@@ -1231,6 +1231,8 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
     | zero => omega
     | succ j =>
       let m := (range (j + 2)).sup (fun k => padicValNat 5 (1 + k ^ 2))
+      change ((5 : ℚ) - 1) * (padicValNat 5 ((5 : ℚ) ^ m * E (j + 1) / B (j + 1)).den : ℚ)
+        ≤ δ * ((j + 1 : ℕ) : ℚ)
       have hall (k : ℕ) (hk : k ≤ j + 1) : padicValNat 5 (1 + k ^ 2) ≤ m :=
         Finset.le_sup (f := fun k => padicValNat 5 (1 + k ^ 2)) (mem_range.mpr (by omega))
       by_cases hbzero : B (j + 1) = 0
@@ -1241,8 +1243,7 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
         5 m j hall A B D E hd he hstep hbzero
       have hle_e : padicValNat 5 ((5 : ℚ) ^ m * E (j + 1) / B (j + 1)).den ≤
           padicValNat 5 (A (j + 1) / B (j + 1)).den := by
-        rw [hdepth]
-        exact Nat.sub_le _ _
+        simpa only [Nat.cast_ofNat] using (hdepth.le.trans (Nat.sub_le _ _))
       by_cases he0 : padicValNat 5 (A (j + 1) / B (j + 1)).den = 0
       · have h0 : padicValNat 5 ((5 : ℚ) ^ m * E (j + 1) / B (j + 1)).den = 0 := by omega
         rw [h0]
@@ -1263,7 +1264,8 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
       -- Build the coherent Hensel sequence `a_seq k` approximating a root `α` of `F_{j+1}`
       let off := h + m + e
       have hlocal (k : ℕ) := critical_hensel_local (j + 1) hn5 h e he_pos' hZ_info
-        (off + k) (by omega) (by omega) (r_seq (off + k) : ℤ) (Int.natCast_nonneg _)
+        (off + k) (by omega) (by change m ≤ off + k; omega)
+        (r_seq (off + k) : ℤ) (Int.natCast_nonneg _)
         (by exact_mod_cast (hr_seq (off + k)).1)
       let a_seq (k : ℕ) : ℤ := (hlocal k).choose
       have ha_prop (k : ℕ) := (hlocal k).choose_spec
