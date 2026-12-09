@@ -68,6 +68,39 @@ theorem hensel_normalized_products {p : ℕ} [Fact p.Prime] (P Q : Polynomial �
   refine ⟨z, ?_, hnorm.trans (congrArg norm hG₀)⟩
   simpa [G, sub_eq_zero] using hz
 
+theorem normalized_linear_product_coeffs {R ι : Type*} [CommRing R]
+    (s : Finset ι) (u : ι → R) :
+    let P := ∏ i ∈ s, (1 + C (u i) * X)
+    P.coeff 0 = 1 ∧ P.coeff 1 = ∑ i ∈ s, u i := by
+  classical
+  have h :
+      (∏ i ∈ s, (1 + C (u i) * X)).eval 0 = 1 ∧
+      (∏ i ∈ s, (1 + C (u i) * X)).derivative.eval 0 = ∑ i ∈ s, u i := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | @insert i s hi ih =>
+      rw [Finset.prod_insert hi, Finset.sum_insert hi]
+      constructor
+      · simp [ih.1]
+      · simp [derivative_mul, ih.1, ih.2]
+  simpa [eval_zero, coeff_derivative] using h
+
+theorem normalized_linear_coefficient {p : ℕ} [Fact p.Prime] (a b d q : ℤ_[p])
+    (ha : (a : ℚ_[p]) ≠ 0) (hdepth : ‖q‖ ≤ ‖a * b‖) :
+    ∃ x : ℤ_[p], (x : ℚ_[p]) = (q : ℚ_[p]) * (d : ℚ_[p]) / (a : ℚ_[p]) := by
+  have hab : ‖a * b‖ ≤ ‖a‖ := by
+    rw [norm_mul]
+    simpa only [mul_one] using
+      mul_le_mul_of_nonneg_left (PadicInt.norm_le_one b) (norm_nonneg a)
+  have hqd : ‖q‖ * ‖d‖ ≤ ‖q‖ := by
+    simpa only [mul_one] using
+      mul_le_mul_of_nonneg_left (PadicInt.norm_le_one d) (norm_nonneg q)
+  have hnorm : ‖(q : ℚ_[p]) * (d : ℚ_[p]) / (a : ℚ_[p])‖ ≤ 1 := by
+    rw [norm_div, norm_mul, (div_le_iff₀ (norm_pos_iff.mpr ha))]
+    simpa only [PadicInt.padic_norm_e_of_padicInt, one_mul] using
+      hqd.trans (hdepth.trans hab)
+  exact ⟨⟨_, hnorm⟩, rfl⟩
+
 theorem padic_five_sqrt_neg_one [Fact (Nat.Prime 5)] : ∃ r : ℤ_[5], r ^ 2 = -1 := by
   have h₀ : ‖(5 : ℤ_[5])‖ < 1 := by
     apply (PadicInt.norm_lt_one_iff_dvd _).2
