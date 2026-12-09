@@ -1,13 +1,21 @@
-name: Verify A105751 sum-five reduction
+name: Verify the A105751 sum proof and root reduction
 on:
   push:
-    branches: [ci/a105751-official-reduction-09dec]
+    branches: [ci/a105751-root-review-09dec]
 permissions:
   contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - check: sum-proof
+            file: proofs/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R1.H1.R1.H1.lean
+          - check: moving-root
+            file: reductions/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R1.H2.R1.lean
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +36,7 @@ jobs:
           lake exe cache get Mathlib
       - name: Run the upstream checker
         env:
-          FILE: reductions/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R1.H1.R1.lean
+          FILE: ${{ matrix.file }}
         run: |
           set -uo pipefail
           set +e
@@ -43,6 +51,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: reduction-verdict
+          name: verdict-${{ matrix.check }}
           path: ${{ runner.temp }}/verdict.json
           if-no-files-found: ignore
