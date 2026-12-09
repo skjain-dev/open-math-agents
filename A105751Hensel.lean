@@ -15,12 +15,15 @@ theorem hensel_norm_at_zero {p : ℕ} [Fact p.Prime] (c₀ c₁ : ℤ_[p])
   have hg₁ : G.derivative.aeval (0 : ℤ_[p]) = c₁ := by
     simp [G, derivative_mul]
   have hnorm : ‖G.aeval (0 : ℤ_[p])‖ < ‖G.derivative.aeval (0 : ℤ_[p])‖ ^ 2 := by
-    simpa only [hg₀, hg₁, one_pow] using h₀
+    simpa only [hg₀, hg₁, h₁, one_pow] using h₀
   obtain ⟨z, hz, hzsmall, _, _⟩ := hensels_lemma hnorm
   have hz_lt : ‖z‖ < 1 := by simpa only [sub_zero, hg₁, h₁] using hzsmall
   have hzq_lt : ‖z * Q.eval z‖ < ‖c₁‖ := by
     rw [norm_mul, h₁]
-    exact mul_lt_one_of_nonneg_of_lt_one_right (PadicInt.norm_le_one _) (norm_nonneg _) hz_lt
+    calc
+      ‖z‖ * ‖Q.eval z‖ ≤ ‖z‖ * 1 :=
+        mul_le_mul_of_nonneg_left (PadicInt.norm_le_one _) (norm_nonneg _)
+      _ < 1 := by simpa only [mul_one] using hz_lt
   have hunit : ‖c₁ + z * Q.eval z‖ = 1 := by
     rw [PadicInt.norm_add_eq_max_of_ne (ne_of_gt hzq_lt), max_eq_left hzq_lt.le, h₁]
   have hz_eq : c₀ + z * (c₁ + z * Q.eval z) = 0 := by
