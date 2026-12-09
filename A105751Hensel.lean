@@ -32,6 +32,42 @@ theorem hensel_norm_at_zero {p : ℕ} [Fact p.Prime] (c₀ c₁ : ℤ_[p])
   have hc : z * (c₁ + z * Q.eval z) = -c₀ := eq_neg_of_add_eq_zero_right hz_eq
   simpa only [norm_mul, hunit, mul_one, norm_neg] using congrArg norm hc
 
+theorem hensel_coefficients_at_zero {p : ℕ} [Fact p.Prime] (G : Polynomial ℤ_[p])
+    (h₀ : ‖G.coeff 0‖ < 1) (h₁ : ‖G.coeff 1‖ = 1) :
+    ∃ z : ℤ_[p], G.eval z = 0 ∧ ‖z‖ = ‖G.coeff 0‖ := by
+  obtain ⟨z, hz, hnorm⟩ := hensel_norm_at_zero (G.coeff 0) (G.coeff 1) G.divX.divX h₀ h₁
+  refine ⟨z, ?_, hnorm⟩
+  have hG : C (G.coeff 0) + X * (C (G.coeff 1) + X * G.divX.divX) = G := calc
+    _ = X * (X * G.divX.divX + C (G.divX.coeff 0)) + C (G.coeff 0) := by
+      simp only [coeff_divX, zero_add]
+      ring
+    _ = X * G.divX + C (G.coeff 0) := by rw [X_mul_divX_add]
+    _ = G := X_mul_divX_add G
+  rw [← hG]
+  simpa using hz
+
+/-- A unit difference in the first coefficients gives a root at exactly the constant depth. -/
+theorem hensel_normalized_products {p : ℕ} [Fact p.Prime] (P Q : Polynomial ℤ_[p])
+    (R : ℤ_[p]) (hP : P.coeff 0 = 1) (hQ : Q.coeff 0 = 1)
+    (hR : ‖1 - R‖ < 1) (hlinear : ‖P.coeff 1 - Q.coeff 1‖ = 1) :
+    ∃ z : ℤ_[p], P.eval z = R * Q.eval z ∧ ‖z‖ = ‖1 - R‖ := by
+  let G := P - C R * Q
+  have hG₀ : G.coeff 0 = 1 - R := by simp [G, hP, hQ]
+  have hG₁ : G.coeff 1 = (P.coeff 1 - Q.coeff 1) + (1 - R) * Q.coeff 1 := by
+    simp only [G, coeff_sub, coeff_C_mul]
+    ring
+  have hsmall : ‖(1 - R) * Q.coeff 1‖ < ‖P.coeff 1 - Q.coeff 1‖ := by
+    rw [norm_mul, hlinear]
+    calc
+      ‖1 - R‖ * ‖Q.coeff 1‖ ≤ ‖1 - R‖ * 1 :=
+        mul_le_mul_of_nonneg_left (PadicInt.norm_le_one _) (norm_nonneg _)
+      _ < 1 := by simpa only [mul_one] using hR
+  have hunit : ‖G.coeff 1‖ = 1 := by
+    rw [hG₁, PadicInt.norm_add_eq_max_of_ne (ne_of_gt hsmall), max_eq_left hsmall.le, hlinear]
+  obtain ⟨z, hz, hnorm⟩ := hensel_coefficients_at_zero G (hG₀ ▸ hR) hunit
+  refine ⟨z, ?_, hnorm.trans (congrArg norm hG₀)⟩
+  simpa [G, sub_eq_zero] using hz
+
 theorem padic_five_sqrt_neg_one [Fact (Nat.Prime 5)] : ∃ r : ℤ_[5], r ^ 2 = -1 := by
   have h₀ : ‖(5 : ℤ_[5])‖ < 1 := by
     apply (PadicInt.norm_lt_one_iff_dvd _).2
