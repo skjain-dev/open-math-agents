@@ -1,0 +1,47 @@
+name: Verify A105751 derivative reduction
+on:
+  push:
+    branches: [ci/a105751-official-reduction-09dec]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: formal-conjectures
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain and fetch Mathlib on the runner
+        working-directory: formal-conjectures
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          df -h .
+          lake exe cache get Mathlib
+      - name: Run the upstream checker
+        env:
+          FILE: reductions/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R1.lean
+        run: |
+          set -uo pipefail
+          export PATH="$HOME/.elan/bin:$PATH"
+          export OMA_FC="$GITHUB_WORKSPACE/formal-conjectures"
+          sha256sum "$FILE"
+          tools/check.sh "$FILE" "$RUNNER_TEMP/verdict.json"
+          rc=$?
+          cat "$RUNNER_TEMP/verdict.json"
+          exit "$rc"
+      - name: Retain checker verdict
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reduction-verdict
+          path: ${{ runner.temp }}/verdict.json
+          if-no-files-found: ignore
