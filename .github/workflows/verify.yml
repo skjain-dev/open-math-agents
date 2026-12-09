@@ -1,7 +1,7 @@
-name: Verify A105751 sum-five reduction
+name: Verify standalone A105751 derivative and sum-five reduction
 on:
   push:
-    branches: [ci/a105751-official-reduction-09dec]
+    branches: [ci/a105751-standalone-10dec]
 permissions:
   contents: read
 jobs:
@@ -28,10 +28,9 @@ jobs:
           lake exe cache get Mathlib
       - name: Run the upstream checker
         env:
-          FILE: reductions/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R1.H1.R1.lean
+          FILE: reductions/OeisA105751.conjecture.variants.moll_p_mod_4_eq_1.R1.H3.R2.H2.R2.lean
         run: |
           set -uo pipefail
-          set +e
           export PATH="$HOME/.elan/bin:$PATH"
           export OMA_FC="$GITHUB_WORKSPACE/formal-conjectures"
           sha256sum "$FILE"
