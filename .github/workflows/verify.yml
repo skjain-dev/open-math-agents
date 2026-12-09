@@ -33,7 +33,7 @@ jobs:
           set -eo pipefail
           export PATH="$HOME/.elan/bin:$PATH"
           cp ../A105751Hensel.lean A105751Hensel.lean
-          printf '\n#print axioms A105751.hensel_norm_at_zero\n#print axioms A105751.hensel_coefficients_at_zero\n#print axioms A105751.hensel_normalized_products\n#print axioms A105751.normalized_linear_product_coeffs\n#print axioms A105751.normalized_linear_coefficient\n#print axioms A105751.padic_five_sqrt_neg_one\n' >> A105751Hensel.lean
+          printf '\n#print axioms A105751.hensel_norm_at_zero\n#print axioms A105751.hensel_coefficients_at_zero\n#print axioms A105751.hensel_normalized_products\n#print axioms A105751.normalized_linear_product_coeffs\n#print axioms A105751.normalized_linear_coefficient\n#print axioms A105751.split_product_coordinates\n#print axioms A105751.split_coefficient_difference\n#print axioms A105751.norm_root_transport\n#print axioms A105751.padic_five_sqrt_neg_one\n' >> A105751Hensel.lean
           lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false A105751Hensel.lean | tee "$RUNNER_TEMP/hensel.txt"
-          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/hensel.txt")" = 6
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/hensel.txt")" = 9
           ! grep -E 'sorryAx|nativeDecide' "$RUNNER_TEMP/hensel.txt"

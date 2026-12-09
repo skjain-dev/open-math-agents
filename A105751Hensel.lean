@@ -83,7 +83,8 @@ theorem normalized_linear_product_coeffs {R ι : Type*} [CommRing R]
       constructor
       · simp [ih.1]
       · simp [derivative_mul, ih.1, ih.2]
-  simpa [eval_zero, coeff_derivative] using h
+  simpa only [← coeff_zero_eq_eval_zero, coeff_derivative, zero_add, Nat.cast_one, mul_one, one_mul]
+    using h
 
 theorem normalized_linear_coefficient {p : ℕ} [Fact p.Prime] (a b d q : ℤ_[p])
     (ha : (a : ℚ_[p]) ≠ 0) (hdepth : ‖q‖ ≤ ‖a * b‖) :
@@ -100,6 +101,59 @@ theorem normalized_linear_coefficient {p : ℕ} [Fact p.Prime] (a b d q : ℤ_[p
     simpa only [PadicInt.padic_norm_e_of_padicInt, one_mul] using
       hqd.trans (hdepth.trans hab)
   exact ⟨⟨_, hnorm⟩, rfl⟩
+
+theorem split_product_coordinates {R : Type*} [CommRing R] {r : R} (hr : r ^ 2 = -1)
+    (A B : ℕ → R) (ha : A 0 = 1) (hb : B 0 = 0)
+    (step : ∀ n : ℕ, let k : R := (n : R) + 1
+      A (n + 1) = A n - k * B n ∧ B (n + 1) = B n + k * A n) (n : ℕ) :
+    (∏ k ∈ Finset.range (n + 1), (1 + (k : R) * r)) = A n + r * B n := by
+  induction n with
+  | zero => simp [ha, hb]
+  | succ n ih =>
+    obtain ⟨hA, hB⟩ := step n
+    rw [Finset.prod_range_succ, ih, hA, hB]
+    simp only [Nat.cast_add, Nat.cast_one]
+    linear_combination ((n : R) + 1) * B n * hr
+
+theorem split_coefficient_difference {K : Type*} [Field K] {r : K} (hr : r ^ 2 = -1)
+    (k q : K) (hk : 1 + k ^ 2 ≠ 0) :
+    q * (k * r) / (1 + k * r) - q * (-(k * r)) / (1 - k * r) =
+      2 * r * q * k / (1 + k ^ 2) := by
+  have hprod : (1 + k * r) * (1 - k * r) = 1 + k ^ 2 := by
+    linear_combination -(k ^ 2) * hr
+  have hn := mul_ne_zero_iff.mp (hprod.symm ▸ hk)
+  rw [← hprod]
+  field_simp [hn.1, hn.2]
+  <;> ring
+
+theorem norm_root_transport {p : ℕ} [Fact p.Prime] (r q z : ℤ_[p])
+    (hr : r ^ 2 = -1) (hz : ‖z‖ < 1) :
+    ‖(r : ℚ_[p]) - (r : ℚ_[p]) / (1 + (q : ℚ_[p]) * (z : ℚ_[p]))‖ = ‖q‖ * ‖z‖ := by
+  have hr_unit : ‖r‖ = 1 := by
+    have h : ‖r‖ ^ 2 = 1 := by simpa [norm_pow] using congrArg norm hr
+    nlinarith [norm_nonneg r]
+  have hsmall : ‖q * z‖ < 1 := by
+    rw [norm_mul]
+    calc
+      ‖q‖ * ‖z‖ ≤ 1 * ‖z‖ :=
+        mul_le_mul_of_nonneg_right (PadicInt.norm_le_one q) (norm_nonneg z)
+      _ < 1 := by simpa only [one_mul] using hz
+  have hu : ‖(1 : ℤ_[p]) + q * z‖ = 1 := by
+    have hlt : ‖q * z‖ < ‖(1 : ℤ_[p])‖ := by simpa only [norm_one] using hsmall
+    rw [PadicInt.norm_add_eq_max_of_ne (ne_of_gt hlt), max_eq_left hlt.le, norm_one]
+  have hu' : ‖(1 : ℚ_[p]) + (q : ℚ_[p]) * (z : ℚ_[p])‖ = 1 := by
+    exact hu
+  have hn : (1 : ℚ_[p]) + (q : ℚ_[p]) * (z : ℚ_[p]) ≠ 0 := by
+    intro h
+    simpa [h] using hu'
+  have hquot :
+      (r : ℚ_[p]) - (r : ℚ_[p]) / (1 + (q : ℚ_[p]) * (z : ℚ_[p])) =
+        (r : ℚ_[p]) * (q : ℚ_[p]) * (z : ℚ_[p]) / (1 + (q : ℚ_[p]) * (z : ℚ_[p])) := by
+    field_simp [hn]
+    <;> ring
+  rw [hquot]
+  simp only [norm_div, norm_mul, hu', PadicInt.padic_norm_e_of_padicInt, hr_unit, one_mul,
+    div_one]
 
 theorem padic_five_sqrt_neg_one [Fact (Nat.Prime 5)] : ∃ r : ℤ_[5], r ^ 2 = -1 := by
   have h₀ : ‖(5 : ℤ_[5])‖ < 1 := by
