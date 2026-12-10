@@ -18,16 +18,16 @@ private def multiply (modulus : Int) (a b : Int × Int) : Int × Int :=
 private def phase (fuel : Nat) (modulus : Int) (inversePower : Nat)
     (x : Int) (a : Nat) (left right : Bool) : Int × Int :=
   let numerator := (List.range (a + left.toNat)).foldl
-    (fun prod j => multiply modulus prod (stripFive modulus fuel ((j : Int) - x))) (0, 1)
+    (fun prod (j : Nat) => multiply modulus prod (stripFive modulus fuel (Int.ofNat j - x))) (0, 1)
   let denominator := (List.range (a + right.toNat)).foldl
-    (fun prod j => multiply modulus prod (stripFive modulus fuel (-(j : Int) - 1 - x))) (0, 1)
+    (fun prod (j : Nat) => multiply modulus prod (stripFive modulus fuel (-Int.ofNat j - 1 - x))) (0, 1)
   (numerator.1 - denominator.1, (numerator.2 * denominator.2 ^ inversePower) % modulus)
 
 private def representatives (cutoff period modulus : Nat) : List Int :=
-  (List.range period).map (fun x => (period : Int) + (x : Int)) ++
-    (List.range 10).flatMap fun j =>
+  (List.range period).map (fun x => (period : Int) + Int.ofNat x) ++
+    (List.range 10).flatMap fun (j : Nat) =>
       ((List.range modulus).filter (fun u => u % 5 != 0)).map
-        (fun u => (j : Int) - 5 + (cutoff : Int) * (u : Int))
+        (fun u => Int.ofNat j - 5 + (cutoff : Int) * Int.ofNat u)
 
 private def collisionTable (left right : Bool) : Bool :=
   (representatives 25 25 5).all fun x =>
@@ -41,7 +41,7 @@ set_option maxHeartbeats 0 in
 theorem leadingDigitCollisionTable :
     collisionTable false false = true ∧ collisionTable false true = true ∧
       collisionTable true false = true ∧ collisionTable true true = true := by
-  decide
+  exact ⟨rfl, rfl, rfl, rfl⟩
 
 private def collisionTableMod25 (left right : Bool) : Bool :=
   (representatives 125 625 25).all fun x =>
@@ -58,7 +58,7 @@ set_option maxHeartbeats 0 in
 theorem leadingDigitCollisionTableMod25 :
     collisionTableMod25 false false = true ∧ collisionTableMod25 false true = true ∧
       collisionTableMod25 true false = true ∧ collisionTableMod25 true true = true := by
-  decide
+  exact ⟨rfl, rfl, rfl, rfl⟩
 
 #print axioms leadingDigitCollisionTable
 #print axioms leadingDigitCollisionTableMod25
