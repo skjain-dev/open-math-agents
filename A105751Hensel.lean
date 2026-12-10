@@ -7,36 +7,45 @@ namespace A105751
 
 open Polynomial
 
-theorem hensel_norm_at_zero {p : ℕ} [Fact p.Prime] (c₀ c₁ : ℤ_[p])
-    (Q : Polynomial ℤ_[p]) (h₀ : ‖c₀‖ < 1) (h₁ : ‖c₁‖ = 1) :
-    ∃ z : ℤ_[p], c₀ + z * (c₁ + z * Q.eval z) = 0 ∧ ‖z‖ = ‖c₀‖ := by
+private theorem hensel_norm_at_zero_of_lt_sq {p : ℕ} [Fact p.Prime] (c₀ c₁ : ℤ_[p])
+    (Q : Polynomial ℤ_[p]) (h₀ : ‖c₀‖ < ‖c₁‖ ^ 2) :
+    ∃ z : ℤ_[p], c₀ + z * (c₁ + z * Q.eval z) = 0 ∧
+      ‖z‖ < ‖c₁‖ ∧ ‖z‖ * ‖c₁‖ = ‖c₀‖ := by
   let G : Polynomial ℤ_[p] := C c₀ + X * (C c₁ + X * Q)
   have hg₀ : G.aeval (0 : ℤ_[p]) = c₀ := by simp [G]
   have hg₁ : G.derivative.aeval (0 : ℤ_[p]) = c₁ := by
     simp [G, derivative_mul]
   have hnorm : ‖G.aeval (0 : ℤ_[p])‖ < ‖G.derivative.aeval (0 : ℤ_[p])‖ ^ 2 := by
-    simpa only [hg₀, hg₁, h₁, one_pow] using h₀
+    simpa only [hg₀, hg₁] using h₀
   obtain ⟨z, hz, hzsmall, _, _⟩ := hensels_lemma hnorm
-  have hz_lt : ‖z‖ < 1 := by simpa only [sub_zero, hg₁, h₁] using hzsmall
+  have hz_lt : ‖z‖ < ‖c₁‖ := by simpa only [sub_zero, hg₁] using hzsmall
   have hzq_lt : ‖z * Q.eval z‖ < ‖c₁‖ := by
-    rw [norm_mul, h₁]
+    rw [norm_mul]
     calc
       ‖z‖ * ‖Q.eval z‖ ≤ ‖z‖ * 1 :=
         mul_le_mul_of_nonneg_left (PadicInt.norm_le_one _) (norm_nonneg _)
-      _ < 1 := by simpa only [mul_one] using hz_lt
-  have hunit : ‖c₁ + z * Q.eval z‖ = 1 := by
-    rw [PadicInt.norm_add_eq_max_of_ne (ne_of_gt hzq_lt), max_eq_left hzq_lt.le, h₁]
+      _ < ‖c₁‖ := by simpa only [mul_one] using hz_lt
+  have hnorm_sum : ‖c₁ + z * Q.eval z‖ = ‖c₁‖ := by
+    rw [PadicInt.norm_add_eq_max_of_ne (ne_of_gt hzq_lt), max_eq_left hzq_lt.le]
   have hz_eq : c₀ + z * (c₁ + z * Q.eval z) = 0 := by
     simpa [G, aeval_def] using hz
-  refine ⟨z, hz_eq, ?_⟩
+  refine ⟨z, hz_eq, hz_lt, ?_⟩
   have hc : z * (c₁ + z * Q.eval z) = -c₀ := eq_neg_of_add_eq_zero_right hz_eq
-  simpa only [norm_mul, hunit, mul_one, norm_neg] using congrArg norm hc
+  simpa only [norm_mul, hnorm_sum, norm_neg] using congrArg norm hc
 
-theorem hensel_coefficients_at_zero {p : ℕ} [Fact p.Prime] (G : Polynomial ℤ_[p])
-    (h₀ : ‖G.coeff 0‖ < 1) (h₁ : ‖G.coeff 1‖ = 1) :
-    ∃ z : ℤ_[p], G.eval z = 0 ∧ ‖z‖ = ‖G.coeff 0‖ := by
-  obtain ⟨z, hz, hnorm⟩ := hensel_norm_at_zero (G.coeff 0) (G.coeff 1) G.divX.divX h₀ h₁
-  refine ⟨z, ?_, hnorm⟩
+theorem hensel_norm_at_zero {p : ℕ} [Fact p.Prime] (c₀ c₁ : ℤ_[p])
+    (Q : Polynomial ℤ_[p]) (h₀ : ‖c₀‖ < 1) (h₁ : ‖c₁‖ = 1) :
+    ∃ z : ℤ_[p], c₀ + z * (c₁ + z * Q.eval z) = 0 ∧ ‖z‖ = ‖c₀‖ := by
+  obtain ⟨z, hz, _, hnorm⟩ := hensel_norm_at_zero_of_lt_sq c₀ c₁ Q (by simpa [h₁] using h₀)
+  exact ⟨z, hz, by simpa [h₁] using hnorm⟩
+
+private theorem hensel_coefficients_of_lt_sq {p : ℕ} [Fact p.Prime] (G : Polynomial ℤ_[p])
+    (h₀ : ‖G.coeff 0‖ < ‖G.coeff 1‖ ^ 2) :
+    ∃ z : ℤ_[p], G.eval z = 0 ∧ ‖z‖ < ‖G.coeff 1‖ ∧
+      ‖z‖ * ‖G.coeff 1‖ = ‖G.coeff 0‖ := by
+  obtain ⟨z, hz, hz_lt, hnorm⟩ :=
+    hensel_norm_at_zero_of_lt_sq (G.coeff 0) (G.coeff 1) G.divX.divX h₀
+  refine ⟨z, ?_, hz_lt, hnorm⟩
   have hG : C (G.coeff 0) + X * (C (G.coeff 1) + X * G.divX.divX) = G := calc
     _ = X * (X * G.divX.divX + C (G.divX.coeff 0)) + C (G.coeff 0) := by
       simp only [coeff_divX, zero_add]
@@ -45,6 +54,43 @@ theorem hensel_coefficients_at_zero {p : ℕ} [Fact p.Prime] (G : Polynomial ℤ
     _ = G := X_mul_divX_add G
   rw [← hG]
   simpa using hz
+
+theorem hensel_coefficients_at_zero {p : ℕ} [Fact p.Prime] (G : Polynomial ℤ_[p])
+    (h₀ : ‖G.coeff 0‖ < 1) (h₁ : ‖G.coeff 1‖ = 1) :
+    ∃ z : ℤ_[p], G.eval z = 0 ∧ ‖z‖ = ‖G.coeff 0‖ := by
+  obtain ⟨z, hz, _, hnorm⟩ := hensel_coefficients_of_lt_sq G (by simpa [h₁] using h₀)
+  exact ⟨z, hz, by simpa [h₁] using hnorm⟩
+
+/-- In the two-slope regime, Hensel lifting twice gives two roots with distinct norms. -/
+theorem hensel_two_root_depths {p : ℕ} [Fact p.Prime] (G : Polynomial ℤ_[p])
+    (h₀ : ‖G.coeff 0‖ < ‖G.coeff 1‖ ^ 2) (h₁ : ‖G.coeff 1‖ < 1)
+    (h₂ : ‖G.coeff 2‖ = 1) :
+    ∃ z w : ℤ_[p], G.eval z = 0 ∧ G.eval w = 0 ∧ ‖z‖ < ‖w‖ ∧
+      ‖z‖ * ‖w‖ = ‖G.coeff 0‖ ∧ ‖w‖ = ‖G.coeff 1‖ := by
+  obtain ⟨z, hz, hz_lt, hz_norm⟩ := hensel_coefficients_of_lt_sq G h₀
+  have hdiv : X - C z ∣ G := dvd_iff_isRoot.mpr hz
+  obtain ⟨Q, hG⟩ := hdiv
+  have hcoef (k : ℕ) : Q.coeff k = G.coeff (k + 1) + z * Q.coeff (k + 1) := by
+    rw [hG, sub_mul, coeff_sub, coeff_X_mul, coeff_C_mul]
+    ring
+  have hbound (x : ℤ_[p]) : ‖z * x‖ ≤ ‖z‖ := by
+    rw [norm_mul]
+    simpa only [mul_one] using
+      mul_le_mul_of_nonneg_left (PadicInt.norm_le_one x) (norm_nonneg z)
+  have hsmall0 : ‖z * Q.coeff 1‖ < ‖G.coeff 1‖ := (hbound _).trans_lt hz_lt
+  have hsmall1 : ‖z * Q.coeff 2‖ < ‖G.coeff 2‖ := by
+    rw [h₂]
+    exact (hbound _).trans_lt (hz_lt.trans h₁)
+  have hnorm0 : ‖Q.coeff 0‖ = ‖G.coeff 1‖ := by
+    rw [hcoef 0, PadicInt.norm_add_eq_max_of_ne (ne_of_gt hsmall0), max_eq_left hsmall0.le]
+  have hnorm1 : ‖Q.coeff 1‖ = 1 := by
+    rw [hcoef 1, PadicInt.norm_add_eq_max_of_ne (ne_of_gt hsmall1), max_eq_left hsmall1.le, h₂]
+  obtain ⟨w, hw, hw_norm⟩ := hensel_coefficients_at_zero Q (by rw [hnorm0]; exact h₁) hnorm1
+  have hw_norm' := hw_norm.trans hnorm0
+  refine ⟨z, w, hz, ?_, ?_, ?_, hw_norm'⟩
+  · simp [hG, hw]
+  · simpa only [hw_norm'] using hz_lt
+  · simpa only [hw_norm'] using hz_norm
 
 /-- A unit difference in the first coefficients gives a root at exactly the constant depth. -/
 theorem hensel_normalized_products {p : ℕ} [Fact p.Prime] (P Q : Polynomial ℤ_[p])
