@@ -1422,7 +1422,7 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
             _ = ∏ k ∈ range (j + 1), (1 - ((k + 1 : ℕ) : ℚ_[5]) * ((r : ℚ_[5]) * x)) := hprod_eq
             _ = (-((r : ℚ_[5]) * x)) ^ (j + 1) *
                   (∏ k ∈ range (j + 1), (((k + 1 : ℕ) : ℚ_[5]) + (α : ℚ_[5]))) := hmul2.symm
-            _ = _ := by rw [hneg_pow, mul_assoc]
+            _ = _ := by rw [hneg_pow]; ring
         have hpadic_eq := mul_left_cancel₀ hpow_ne hcomb
         apply padicInt_eq_of_coe_eq
         have hcoe_mul :
