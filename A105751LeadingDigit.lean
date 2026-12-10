@@ -23,14 +23,14 @@ private def phase (fuel : Nat) (modulus : Int) (inversePower : Nat)
     (fun prod j => multiply modulus prod (stripFive modulus fuel (-(j : Int) - 1 - x))) (0, 1)
   (numerator.1 - denominator.1, (numerator.2 * denominator.2 ^ inversePower) % modulus)
 
-private def representatives (cutoff modulus : Nat) : List Int :=
-  (List.range cutoff).map (fun x => (cutoff : Int) + (x : Int)) ++
+private def representatives (cutoff period modulus : Nat) : List Int :=
+  (List.range period).map (fun x => (period : Int) + (x : Int)) ++
     (List.range 10).flatMap fun j =>
       ((List.range modulus).filter (fun u => u % 5 != 0)).map
         (fun u => (j : Int) - 5 + (cutoff : Int) * (u : Int))
 
 private def collisionTable (left right : Bool) : Bool :=
-  (representatives 25 5).all fun x =>
+  (representatives 25 25 5).all fun x =>
     let digits := List.range 5
     digits.all fun a =>
       let matching := digits.filter (fun b => phase 2 5 3 x a left right == phase 2 5 3 x b left right)
@@ -44,10 +44,10 @@ theorem leadingDigitCollisionTable :
   decide
 
 private def collisionTableMod25 (left right : Bool) : Bool :=
-  (representatives 125 25).all fun x =>
+  (representatives 125 625 25).all fun x =>
     (List.range 5).all fun d =>
       let corrected := fun (a : Nat) =>
-        let (value, unit) := phase 3 25 19 x a left right
+        let (value, unit) := phase 4 25 19 x a left right
         (value, (unit * (1 + 5 * (a : Int) * (d : Int))) % 25)
       if corrected 0 == corrected 2 && corrected 0 == corrected 4 then
         d == 0 && (if left == right then x % 125 == 62 else if left then x % 25 == 0 else x % 25 == 24)
