@@ -54,10 +54,9 @@ lemma val_a_35 : padicValInt 41 (OeisA105751.a 35) = 2 := by
 
 end OMA.Refute_OeisA105751_R1_H3_R1_H1
 
-open OMA.Refute_OeisA105751_R1_H3_R1_H1 in
-theorem OMA.disproof : ¬ OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_eq_1_R1_H3_R1.H1 := by
+theorem OMA.disproof : ¬ (OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_eq_1_R1_H3_R1.H1) := by
   intro h
   have h35 := h 41 (by norm_num) (by norm_num) 35
   have hlog : Nat.log 41 (35 + 1) = 0 := Nat.log_eq_zero_iff.mpr (Or.inl (by norm_num))
-  rw [val_a_35, hlog] at h35
+  rw [OMA.Refute_OeisA105751_R1_H3_R1_H1.val_a_35, hlog] at h35
   norm_num at h35
