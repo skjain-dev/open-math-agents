@@ -1,0 +1,22 @@
+name: Verify A105751 leading digits
+on:
+  push:
+    branches: [ci/a105751-leading-collisions]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check both finite collision tables in Lean
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan run --install leanprover/lean4:v4.33.1 lean A105751LeadingDigit.lean | tee "$RUNNER_TEMP/axioms.txt"
+          test "$(grep -Ec 'depends on axioms|does not depend on any axioms' "$RUNNER_TEMP/axioms.txt")" = 2
+          ! grep -E 'sorryAx|nativeDecide' "$RUNNER_TEMP/axioms.txt"
