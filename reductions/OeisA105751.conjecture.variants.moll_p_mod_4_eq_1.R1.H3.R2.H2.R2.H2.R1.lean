@@ -437,7 +437,8 @@ private lemma sum_five_unit_quot [Fact (Nat.Prime 5)] (n : ℕ) (hn : 2 ≤ n) :
       rw [← hu_prod]
       field_simp [hukz]
     · have hlt : v k < m := lt_of_le_of_ne (hvk_le k hk) hvm
-      have h5z : (5 : ZMod 5) = 0 := by decide
+      have h5z : (5 : ZMod 5) = 0 :=
+        (ZMod.natCast_eq_zero_iff 5 5).2 (dvd_refl 5)
       have h5pow : (5 : ZMod 5) ^ (m - v k) = 0 := by
         rw [h5z, zero_pow (by omega)]
       rw [if_neg hvm, h5pow]
@@ -591,7 +592,8 @@ private lemma sum_five_unit_quot [Fact (Nat.Prime 5)] (n : ℕ) (hn : 2 ≤ n) :
     have huz : (u k : ZMod 5) = 2 * (r : ZMod 5) * (α + (l : ZMod 5)) := by
       have := congrArg (Int.cast : ℤ → ZMod 5) hu_int
       push_cast at this
-      rw [show (5 : ZMod 5) = 0 by decide, hqz] at this
+      rw [show (5 : ZMod 5) = 0 from (ZMod.natCast_eq_zero_iff 5 5).2 (dvd_refl 5),
+        hqz] at this
       simpa [α] using this
     have huz0 : (u k : ZMod 5) ≠ 0 := by
       intro h
@@ -608,7 +610,8 @@ private lemma sum_five_unit_quot [Fact (Nat.Prime 5)] (n : ℕ) (hn : 2 ≤ n) :
     refine ⟨hα0, ?_⟩
     rw [hk_mod, huz]
     field_simp [hrz, hα0]
-    rw [div_self (by decide)]
+    rw [div_self (show (2 : ZMod 5) ≠ 0 from
+      fun h => (by decide : ¬ 5 ∣ (2 : ℕ)) ((ZMod.natCast_eq_zero_iff 2 5).1 h))]
   have hbr2 (l : ℕ) (hl : l < j) :
       α - 1 - (l : ZMod 5) ≠ 0 ∧
       2 * ((↑(b' + l * q) : ZMod 5) / (u (b' + l * q) : ZMod 5)) = -(α - 1 - (l : ZMod 5))⁻¹ := by
@@ -644,7 +647,8 @@ private lemma sum_five_unit_quot [Fact (Nat.Prime 5)] (n : ℕ) (hn : 2 ≤ n) :
     have huz : (u k : ZMod 5) = 2 * (r : ZMod 5) * (α - 1 - (l : ZMod 5)) := by
       have := congrArg (Int.cast : ℤ → ZMod 5) hu_int
       push_cast at this
-      rw [show (5 : ZMod 5) = 0 by decide, hqz] at this
+      rw [show (5 : ZMod 5) = 0 from (ZMod.natCast_eq_zero_iff 5 5).2 (dvd_refl 5),
+        hqz] at this
       rw [this]
       dsimp only [α]
       ring
@@ -663,7 +667,8 @@ private lemma sum_five_unit_quot [Fact (Nat.Prime 5)] (n : ℕ) (hn : 2 ≤ n) :
     refine ⟨hα0, ?_⟩
     rw [hk_mod, huz]
     field_simp [hrz, hα0]
-    rw [div_self (by decide)]
+    rw [div_self (show (2 : ZMod 5) ≠ 0 from
+      fun h => (by decide : ¬ 5 ∣ (2 : ℕ)) ((ZMod.natCast_eq_zero_iff 2 5).1 h))]
   have hij_pos : 0 < i + j := by
     have hne : (range (n + 1)).Nonempty := ⟨0, mem_range.mpr (by omega)⟩
     obtain ⟨k0, hk0, hmax⟩ := Finset.exists_mem_eq_sup (range (n + 1)) hne v
@@ -794,6 +799,7 @@ private lemma coords_eq_gaussianInt (A B : ℕ → ℚ) (ha : A 0 = 1) (hb : B 0
     have hz : ∏ k ∈ range (n + 2), (⟨1, (k : ℤ)⟩ : GaussianInt) =
         (∏ k ∈ range (n + 1), (⟨1, (k : ℤ)⟩ : GaussianInt)) * ⟨1, ((n + 1 : ℕ) : ℤ)⟩ :=
       Finset.prod_range_succ _ (n + 1)
+    dsimp only at ih ⊢
     rw [hz, Zsqrtd.re_mul, Zsqrtd.im_mul]
     push_cast
     rw [hA, hB, ih.1, ih.2]
@@ -849,7 +855,7 @@ private lemma padicInt_coe_sum {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset
     ((∑ i ∈ s, f i : ℤ_[p]) : ℚ_[p]) = ∑ i ∈ s, (f i : ℚ_[p]) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp; rfl
+  | empty => simp
   | @insert i s hi ih =>
     rw [Finset.sum_insert hi, Finset.sum_insert hi]
     change (f i : ℚ_[p]) + ((∑ x ∈ s, f x : ℤ_[p]) : ℚ_[p]) = (f i : ℚ_[p]) + ∑ x ∈ s, (f x : ℚ_[p])
@@ -859,7 +865,7 @@ private lemma padicInt_coe_prod {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finse
     ((∏ i ∈ s, f i : ℤ_[p]) : ℚ_[p]) = ∏ i ∈ s, (f i : ℚ_[p]) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp; rfl
+  | empty => simp
   | @insert i s hi ih =>
     rw [Finset.prod_insert hi, Finset.prod_insert hi]
     change (f i : ℚ_[p]) * ((∏ x ∈ s, f x : ℤ_[p]) : ℚ_[p]) = (f i : ℚ_[p]) * ∏ x ∈ s, (f x : ℚ_[p])
@@ -905,7 +911,7 @@ private lemma padicInt_int_norm_pow [Fact (Nat.Prime 5)] {c : ℤ} (hc : c ≠ 0
     ‖(c : ℤ_[5])‖ = ‖(5 : ℤ_[5])‖ ^ (padicValInt 5 c) := by
   let h := padicValInt 5 c
   have hdvd : (5 : ℤ) ^ h ∣ c :=
-    (padicValInt_dvd_iff_of_ne_one (p := 5) (by decide) c h).mpr (Or.inr le_rfl)
+    (padicValInt_dvd_iff_of_ne_one (p := 5) (by decide) h c).mpr (Or.inr le_rfl)
   let u : ℤ := c / (5 : ℤ) ^ h
   have hcu : c = (5 : ℤ) ^ h * u := (Int.mul_ediv_cancel' hdvd).symm
   have hu : ¬ (5 : ℤ) ∣ u := by
@@ -913,7 +919,7 @@ private lemma padicInt_int_norm_pow [Fact (Nat.Prime 5)] {c : ℤ} (hc : c ≠ 0
     have hpow : (5 : ℤ) ^ (h + 1) ∣ c := by
       rw [hcu, pow_succ]
       exact mul_dvd_mul_left _ h5
-    have hle := ((padicValInt_dvd_iff_of_ne_one (p := 5) (by decide) c (h + 1)).mp hpow).resolve_left hc
+    have hle := ((padicValInt_dvd_iff_of_ne_one (p := 5) (by decide) (h + 1) c).mp hpow).resolve_left hc
     change h + 1 ≤ h at hle
     omega
   have hcu_padic : (c : ℤ_[5]) = (5 : ℤ_[5]) ^ h * (u : ℤ_[5]) := by
@@ -984,7 +990,12 @@ private lemma prod_range_succ_drop_zero {M : Type*} [CommMonoid M] (f : ℕ → 
     ∏ k ∈ range (n + 1), f k = ∏ k ∈ range n, f (k + 1) := by
   induction n with
   | zero => simp [hf0]
-  | succ n ih => rw [Finset.prod_range_succ, Finset.prod_range_succ, ih]
+  | succ n ih =>
+    calc
+      (∏ k ∈ range (n + 1 + 1), f k) = (∏ k ∈ range (n + 1), f k) * f (n + 1) :=
+        Finset.prod_range_succ f (n + 1)
+      _ = (∏ k ∈ range n, f (k + 1)) * f (n + 1) := congrArg (· * f (n + 1)) ih
+      _ = ∏ k ∈ range (n + 1), f (k + 1) := (Finset.prod_range_succ (fun k => f (k + 1)) n).symm
 
 private lemma normalized_coeffs_exist [Fact (Nat.Prime 5)] (j m : ℕ)
     (hall : ∀ k ≤ j + 1, padicValNat 5 (1 + k ^ 2) ≤ m) (r : ℤ_[5]) (hr : r ^ 2 = -1) :
@@ -1031,9 +1042,16 @@ private lemma normalized_coeffs_exist [Fact (Nat.Prime 5)] (j m : ℕ)
     have hdepth' : ‖q‖ ≤ ‖b * a‖ := by rwa [mul_comm]
     obtain ⟨xp, hxp⟩ := normalized_linear_coefficient a b ((k : ℤ_[5]) * r) q ha_ne hdepth
     obtain ⟨xm, hxm⟩ := normalized_linear_coefficient b a (-((k : ℤ_[5]) * r)) q hb_ne hdepth'
+    have hkr : (((k : ℤ_[5]) * r : ℤ_[5]) : ℚ_[5]) = (k : ℚ_[5]) * (r : ℚ_[5]) := by
+      change (((k : ℤ_[5]) : ℚ_[5]) * (r : ℚ_[5])) = _
+      rw [padicInt_coe_nat]
     refine ⟨xp, xm, ?_, ?_⟩
-    · simpa only [a] using hxp
-    · simpa only [b] using hxm
+    · change (xp : ℚ_[5]) = (q : ℚ_[5]) * (((k : ℤ_[5]) * r : ℤ_[5]) : ℚ_[5]) /
+        (1 + (((k : ℤ_[5]) * r : ℤ_[5]) : ℚ_[5])) at hxp
+      rwa [hkr] at hxp
+    · change (xm : ℚ_[5]) = (q : ℚ_[5]) * -(((k : ℤ_[5]) * r : ℤ_[5]) : ℚ_[5]) /
+        (1 - (((k : ℤ_[5]) * r : ℤ_[5]) : ℚ_[5])) at hxm
+      rwa [hkr] at hxm
   refine ⟨fun k => if hk : k ∈ range (j + 2) then (hex k hk).choose else 0,
     fun k => if hk : k ∈ range (j + 2) then (hex k hk).choose_spec.choose else 0, ?_⟩
   intro k hk
