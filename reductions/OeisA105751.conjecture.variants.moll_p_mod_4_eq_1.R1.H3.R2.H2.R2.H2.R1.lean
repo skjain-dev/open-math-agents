@@ -1425,7 +1425,12 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
             _ = _ := by rw [hneg_pow, mul_assoc]
         have hpadic_eq := mul_left_cancel₀ hpow_ne hcomb
         apply padicInt_eq_of_coe_eq
-        rw [padicInt_coe_prod, padicInt_coe_mul, padicInt_coe_pow, padicInt_coe_prod]
+        have hcoe_mul :
+            (((-1 : ℤ_[5]) ^ (j + 1) *
+                ∏ k ∈ range (j + 1), (((k + 1 : ℕ) : ℤ_[5]) + α) : ℤ_[5]) : ℚ_[5]) =
+              (((-1 : ℤ_[5]) ^ (j + 1) : ℤ_[5]) : ℚ_[5]) *
+                ((∏ k ∈ range (j + 1), (((k + 1 : ℕ) : ℤ_[5]) + α) : ℤ_[5]) : ℚ_[5]) := rfl
+        rw [padicInt_coe_prod, hcoe_mul, padicInt_coe_pow, padicInt_coe_prod]
         have heq_lhs :
             (∏ k ∈ range (j + 1), ((((k + 1 : ℕ) : ℤ_[5]) - α : ℤ_[5]) : ℚ_[5])) =
               ∏ k ∈ range (j + 1), (((k + 1 : ℕ) : ℚ_[5]) - (α : ℚ_[5])) := by
@@ -1452,7 +1457,6 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
         have hsub : ((r - α : ℤ_[5]) : ℚ_[5]) = (r : ℚ_[5]) - (r : ℚ_[5]) / (1 + (q : ℚ_[5]) * (z : ℚ_[5])) := by
           change (r : ℚ_[5]) - (α : ℚ_[5]) = _
           rw [hα_coe]
-          rfl
         rw [← PadicInt.padic_norm_e_of_padicInt, hsub, htr]
         dsimp only [q]
         rw [norm_pow, hz_norm, h1R_norm, pow_add]
