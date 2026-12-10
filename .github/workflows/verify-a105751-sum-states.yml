@@ -1,0 +1,21 @@
+name: Verify A105751 normalized sum states
+on:
+  push:
+    branches: [ci/a105751-sum-states]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and audit the finite sum states
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          elan run --install leanprover/lean4:v4.33.1 lean A105751SumStates.lean | tee "$RUNNER_TEMP/axioms.txt"
+          test "$(grep -c 'does not depend on any axioms' "$RUNNER_TEMP/axioms.txt")" = 3
