@@ -1385,7 +1385,10 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
             ((r : ℚ_[5]) * x) ^ (j + 1) *
                 (∏ k ∈ range (j + 1), (((k + 1 : ℕ) : ℚ_[5]) - (α : ℚ_[5]))) =
               ∏ k ∈ range (j + 1), (1 + ((k + 1 : ℕ) : ℚ_[5]) * ((r : ℚ_[5]) * x)) := by
-          rw [← Finset.card_range (j + 1), ← Finset.prod_const, ← Finset.prod_mul_distrib]
+          have hpow :
+              ((r : ℚ_[5]) * x) ^ (j + 1) = ∏ _k ∈ range (j + 1), ((r : ℚ_[5]) * x) := by
+            simp only [Finset.prod_const, Finset.card_range]
+          rw [hpow, ← Finset.prod_mul_distrib]
           apply Finset.prod_congr rfl
           intro k _
           rw [hα_coe, mul_sub, show (r : ℚ_[5]) * x * ((r : ℚ_[5]) / x) = (r : ℚ_[5]) ^ 2 by
@@ -1395,7 +1398,10 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
             (-((r : ℚ_[5]) * x)) ^ (j + 1) *
                 (∏ k ∈ range (j + 1), (((k + 1 : ℕ) : ℚ_[5]) + (α : ℚ_[5]))) =
               ∏ k ∈ range (j + 1), (1 - ((k + 1 : ℕ) : ℚ_[5]) * ((r : ℚ_[5]) * x)) := by
-          rw [← Finset.card_range (j + 1), ← Finset.prod_const, ← Finset.prod_mul_distrib]
+          have hpow :
+              (-((r : ℚ_[5]) * x)) ^ (j + 1) = ∏ _k ∈ range (j + 1), (-((r : ℚ_[5]) * x)) := by
+            simp only [Finset.prod_const, Finset.card_range]
+          rw [hpow, ← Finset.prod_mul_distrib]
           apply Finset.prod_congr rfl
           intro k _
           rw [hα_coe, mul_add, show -((r : ℚ_[5]) * x) * ((r : ℚ_[5]) / x) = -((r : ℚ_[5]) ^ 2) by
@@ -1446,10 +1452,6 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
           have hm1 : ((-1 : ℤ_[5]) : ℚ_[5]) = -1 := rfl
           rw [hm1]
           congr 1
-          apply Finset.prod_congr rfl
-          intro k _
-          change (((k + 1 : ℕ) : ℤ_[5]) : ℚ_[5]) + (α : ℚ_[5]) = _
-          rw [padicInt_coe_nat]
         rw [heq_lhs, heq_rhs]
         exact hpadic_eq
       have hrα_norm : ‖r - α‖ = ‖(5 : ℤ_[5])‖ ^ (m + e) := by
