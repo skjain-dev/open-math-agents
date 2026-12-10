@@ -895,7 +895,8 @@ private lemma padicInt_int_norm_one [Fact (Nat.Prime 5)] {u : ℤ} (hu : ¬ (5 :
     · rwa [heq]
     · rw [heq]; exact dvd_neg.mpr h5z
   have h1 : ‖((u.natAbs : ℕ) : ℤ_[5])‖ = 1 :=
-    (PadicInt.norm_natCast_eq_one_iff (p := 5) (n := u.natAbs)).2 hndvd
+    (PadicInt.norm_natCast_eq_one_iff (p := 5) (n := u.natAbs)).2
+      ((Nat.Prime.coprime_iff_not_dvd (by decide : Nat.Prime 5)).2 hndvd)
   rcases hnat with heq | heq
   · rw [heq, Int.cast_natCast]; exact h1
   · rw [heq, Int.cast_neg, Int.cast_natCast, norm_neg]; exact h1
@@ -939,7 +940,9 @@ private lemma padicInt_nat_norm_pow [Fact (Nat.Prime 5)] {c : ℕ} (hc : c ≠ 0
     have := congrArg (Nat.cast : ℕ → ℤ_[5]) hcu
     push_cast at this
     exact this
-  have hu1 : ‖(u : ℤ_[5])‖ = 1 := (PadicInt.norm_natCast_eq_one_iff (p := 5) (n := u)).2 hu
+  have hu1 : ‖(u : ℤ_[5])‖ = 1 :=
+    (PadicInt.norm_natCast_eq_one_iff (p := 5) (n := u)).2
+      ((Nat.Prime.coprime_iff_not_dvd (by decide : Nat.Prime 5)).2 hu)
   rw [hcu_padic, norm_mul, norm_pow, hu1, mul_one]
 
 private lemma padicInt_dvd_of_norm_eq [Fact (Nat.Prime 5)] {x : ℤ_[5]} {k : ℕ}
@@ -1089,7 +1092,7 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
         ≤ δ * ((j + 1 : ℕ) : ℚ)
       by_cases hbzero : B (j + 1) = 0
       · rw [hbzero, div_zero]
-        simp only [show (0 : ℚ).den = 1 by rfl, padicValNat.one, Nat.cast_zero, mul_zero]
+        simp only [show (0 : ℚ).den = 1 by rfl, padicValNat_one_right, Nat.cast_zero, mul_zero]
         positivity
       have hall (k : ℕ) (hk : k ≤ j + 1) : padicValNat 5 (1 + k ^ 2) ≤ m :=
         Finset.le_sup (f := fun k => padicValNat 5 (1 + k ^ 2)) (mem_range.mpr (by omega))
@@ -1220,10 +1223,12 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
           rw [← PadicInt.padic_norm_e_of_padicInt, padicInt_coe_nat] at h2
           simpa only [Nat.cast_ofNat] using h2
         have hM_norm : ‖(M_sum : ℚ_[5])‖ = 1 := by
-          have hM := (PadicInt.norm_natCast_eq_one_iff (p := 5) (n := M_sum)).2 hM_ndvd
+          have hM := (PadicInt.norm_natCast_eq_one_iff (p := 5) (n := M_sum)).2
+            ((Nat.Prime.coprime_iff_not_dvd hp).2 hM_ndvd)
           rwa [← PadicInt.padic_norm_e_of_padicInt, padicInt_coe_nat] at hM
         have hU_norm : ‖(U_sum : ℚ_[5])‖ = 1 := by
-          have hU := (PadicInt.norm_natCast_eq_one_iff (p := 5) (n := U_sum)).2 hU_ndvd
+          have hU := (PadicInt.norm_natCast_eq_one_iff (p := 5) (n := U_sum)).2
+            ((Nat.Prime.coprime_iff_not_dvd hp).2 hU_ndvd)
           rwa [← PadicInt.padic_norm_e_of_padicInt, padicInt_coe_nat] at hU
         rw [← PadicInt.padic_norm_e_of_padicInt, hlin_eq, norm_mul, norm_mul, norm_div,
           h2_norm, PadicInt.padic_norm_e_of_padicInt, hr_unit, hM_norm, hU_norm]
@@ -1324,7 +1329,7 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
                   (1 - (k : ℚ_[5]) * (r : ℚ_[5]))) * (z : ℚ_[5])) := by
           apply Finset.prod_congr rfl
           intro k hk
-          rw [(hu_spec k hk).2]
+          rw [(hu_spec k hk).2, mul_neg]
         have hfac_ne : ∀ k ∈ range (j + 2), (1 : ℚ_[5]) - (k : ℚ_[5]) * (r : ℚ_[5]) ≠ 0 := by
           intro k _
           have h1k_cast : ((1 + k ^ 2 : ℕ) : ℚ_[5]) = (1 : ℚ_[5]) + (k : ℚ_[5]) ^ 2 := by
@@ -1392,7 +1397,7 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
           apply Finset.prod_congr rfl
           intro k _
           rw [hα_coe, mul_sub, show (r : ℚ_[5]) * x * ((r : ℚ_[5]) / x) = (r : ℚ_[5]) ^ 2 by
-            field_simp [hx_ne]; ring, hr2]
+            field_simp [hx_ne] <;> ring, hr2]
           ring
         have hmul2 :
             (-((r : ℚ_[5]) * x)) ^ (j + 1) *
@@ -1405,7 +1410,7 @@ theorem main : H1 → H2 → OMA.R_OeisA105751_conjecture_variants_moll_p_mod_4_
           apply Finset.prod_congr rfl
           intro k _
           rw [hα_coe, mul_add, show -((r : ℚ_[5]) * x) * ((r : ℚ_[5]) / x) = -((r : ℚ_[5]) ^ 2) by
-            field_simp [hx_ne]; ring, hr2]
+            field_simp [hx_ne] <;> ring, hr2]
           ring
         have hrx_ne : (r : ℚ_[5]) * x ≠ 0 := by
           apply mul_ne_zero _ hx_ne
