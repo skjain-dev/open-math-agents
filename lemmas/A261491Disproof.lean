@@ -90,7 +90,13 @@ theorem even_adj (S : Finset Cell)
       exact Prod.swap_swap e
   have hsplit : (F.filter (fun e : Cell × Cell => toLex e.1 < toLex e.2)).card +
       (F.filter (fun e : Cell × Cell => ¬ toLex e.1 < toLex e.2)).card = F.card :=
-    Finset.filter_card_add_filter_neg_card_eq_card _
+    by
+      first
+        | exact Finset.card_filter_add_card_filter_not _
+        | exact Finset.card_filter_add_card_filter_neg _
+        | exact Finset.filter_card_add_filter_neg_card_eq_card _
+        | simpa using Finset.sum_filter_add_sum_filter_not F
+            (fun e : Cell × Cell => toLex e.1 < toLex e.2) (fun _ => (1 : ℕ))
   refine ⟨(F.filter (fun e : Cell × Cell => ¬ toLex e.1 < toLex e.2)).card, ?_⟩
   rw [← hsplit, hbij]
 
@@ -106,9 +112,12 @@ theorem ceil_three : Nat.ceil (2 + Real.sqrt (8 * ((3 : ℕ) : ℝ) - 4)) = 7 :=
   have hs2 : Real.sqrt 20 ^ 2 = 20 := Real.sq_sqrt (by norm_num)
   have hlo : 4 < Real.sqrt 20 := by nlinarith
   have hhi : Real.sqrt 20 ≤ 5 := by nlinarith
-  have h7 : ((7 : ℕ) : ℝ) = 7 := by norm_num
-  rw [Nat.ceil_eq_iff (by norm_num), h7]
-  exact ⟨by linarith, by linarith⟩
+  have e1 : ((7 - 1 : ℕ) : ℝ) = 6 := by norm_num
+  have e2 : ((7 : ℕ) : ℝ) = 7 := by norm_num
+  rw [Nat.ceil_eq_iff (by norm_num)]
+  refine ⟨?_, ?_⟩
+  · first | (rw [e1]; linarith) | (norm_num; linarith) | norm_num
+  · first | (rw [e2]; linarith) | (norm_num; linarith) | norm_num
 
 end OMA.P_oeis_a261491
 
