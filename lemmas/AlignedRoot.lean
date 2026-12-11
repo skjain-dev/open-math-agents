@@ -1250,8 +1250,8 @@ theorem generic_excess (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (φ : ℕ → ℕ
     intro N
     rw [hU, isOpen_iff_mem_nhds]
     rintro x ⟨n, hN, h1, h2⟩
-    have o1 := (isOpen_ne_fun (hFc n) continuous_const).mem_nhds (a := x) h1
-    have o2 := (isOpen_lt (hFc n).norm (continuous_const.mul (hPc n).norm)).mem_nhds (a := x) h2
+    have o1 := (isOpen_ne_fun (hFc n) continuous_const).mem_nhds (x := x) h1
+    have o2 := (isOpen_lt (hFc n).norm (continuous_const.mul (hPc n).norm)).mem_nhds (x := x) h2
     filter_upwards [o1, o2] with y hy1 hy2
     exact ⟨n, hN, hy1, hy2⟩
   have hdense : ∀ N, Dense (U N) := by
