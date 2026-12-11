@@ -111,7 +111,8 @@ theorem hensel_two_root_depths {p : ℕ} [Fact p.Prime] (G : Polynomial ℤ_[p])
       rw [hU₀, PadicInt.norm_add_eq_max_of_ne (ne_of_gt hsmallU), max_eq_left hsmallU.le, hnorm1]
     intro t ht
     have heval : U.eval t = t * U.divX.eval t + U.coeff 0 := by
-      simpa using (congrArg (fun P : Polynomial ℤ_[p] => P.eval t) (X_mul_divX_add U)).symm
+      simpa only [eval_add, eval_mul, eval_X, eval_C] using
+        (congrArg (fun P : Polynomial ℤ_[p] => P.eval t) (X_mul_divX_add U)).symm
     have hsmallEval : ‖t * U.divX.eval t‖ < ‖U.coeff 0‖ := by
       rw [hunitU]
       exact hsmall_mul t _ ht
@@ -140,6 +141,43 @@ theorem hensel_normalized_products {p : ℕ} [Fact p.Prime] (P Q : Polynomial �
   obtain ⟨z, hz, hnorm⟩ := hensel_coefficients_at_zero G (hG₀ ▸ hR) hunit
   refine ⟨z, ?_, hnorm.trans (congrArg norm hG₀)⟩
   simpa [G, sub_eq_zero] using hz
+
+/-- Two-root lifting for the difference of the normalized split products. -/
+theorem hensel_normalized_two_products {p : ℕ} [Fact p.Prime] (P Q : Polynomial ℤ_[p])
+    (R : ℤ_[p]) (hP : P.coeff 0 = 1) (hQ : Q.coeff 0 = 1)
+    (hR : ‖1 - R‖ < ‖P.coeff 1 - Q.coeff 1‖ ^ 2)
+    (h₁ : ‖P.coeff 1 - Q.coeff 1‖ < 1) (h₂ : ‖P.coeff 2 - Q.coeff 2‖ = 1) :
+    ∃ z w : ℤ_[p], ‖z‖ < ‖w‖ ∧ ‖z‖ * ‖w‖ = ‖1 - R‖ ∧
+      ‖w‖ = ‖P.coeff 1 - Q.coeff 1‖ ∧
+        ∀ t : ℤ_[p], ‖t‖ < 1 → ‖P.eval t - R * Q.eval t‖ = ‖t - z‖ * ‖t - w‖ := by
+  let G := P - C R * Q
+  have hg₀ : G.coeff 0 = 1 - R := by simp [G, hP, hQ]
+  have hg (j : ℕ) : G.coeff j = (P.coeff j - Q.coeff j) + (1 - R) * Q.coeff j := by
+    simp only [G, coeff_sub, coeff_C_mul]
+    ring
+  have hsmall : ‖1 - R‖ < ‖P.coeff 1 - Q.coeff 1‖ := by
+    apply hR.trans_le
+    rw [pow_two]
+    simpa only [mul_one] using
+      mul_le_mul_of_nonneg_left h₁.le (norm_nonneg (P.coeff 1 - Q.coeff 1))
+  have hbound (j : ℕ) : ‖(1 - R) * Q.coeff j‖ ≤ ‖1 - R‖ := by
+    rw [norm_mul]
+    simpa only [mul_one] using
+      mul_le_mul_of_nonneg_left (PadicInt.norm_le_one (Q.coeff j)) (norm_nonneg (1 - R))
+  have hsmall₁ : ‖(1 - R) * Q.coeff 1‖ < ‖P.coeff 1 - Q.coeff 1‖ :=
+    (hbound 1).trans_lt hsmall
+  have hsmall₂ : ‖(1 - R) * Q.coeff 2‖ < ‖P.coeff 2 - Q.coeff 2‖ := by
+    rw [h₂]
+    exact (hbound 2).trans_lt (hsmall.trans h₁)
+  have hg₁ : ‖G.coeff 1‖ = ‖P.coeff 1 - Q.coeff 1‖ := by
+    rw [hg 1, PadicInt.norm_add_eq_max_of_ne (ne_of_gt hsmall₁), max_eq_left hsmall₁.le]
+  have hg₂ : ‖G.coeff 2‖ = 1 := by
+    rw [hg 2, PadicInt.norm_add_eq_max_of_ne (ne_of_gt hsmall₂), max_eq_left hsmall₂.le, h₂]
+  obtain ⟨z, w, _, _, hzw, hnorm, hw, heval⟩ := hensel_two_root_depths G
+    (by simpa only [hg₀, hg₁] using hR) (by simpa only [hg₁] using h₁) hg₂
+  refine ⟨z, w, hzw, by simpa only [hg₀] using hnorm, hw.trans hg₁, ?_⟩
+  intro t ht
+  simpa [G] using heval t ht
 
 theorem normalized_linear_product_coeffs {R ι : Type*} [CommRing R]
     (s : Finset ι) (u : ι → R) :
