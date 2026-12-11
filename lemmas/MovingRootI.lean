@@ -26,7 +26,7 @@ lemma helperA (p : ℕ) [Fact p.Prime] (y : ℤ_[p]) (M : ℕ)
     exact h (dvd_zero _)
   have hv : y.valuation ≤ M := by
     by_contra hlt
-    push_neg at hlt
+    rw [not_le] at hlt
     apply h
     rw [PadicInt.unitCoeff_spec hy]
     exact Dvd.dvd.mul_left (pow_dvd_pow _ hlt) _
@@ -54,7 +54,6 @@ lemma facLem (p : ℕ) [Fact p.Prime] (M L : ℕ) (a d : ℤ_[p])
   have e : (p : ℤ_[p]) ^ (M + L + 1) = (p : ℤ_[p]) ^ M * (p : ℤ_[p]) ^ (L + 1) := by
     rw [← pow_add]
     congr 1
-    omega
   rw [hs, e, hw]
   ring
 
