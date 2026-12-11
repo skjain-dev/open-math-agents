@@ -1172,6 +1172,54 @@ theorem aligned_root (p : ℕ) [Fact p.Prime] (m c : ℕ) (x : ℤ_[p]) (hp : 5 
   exact moving_root_ii p (2 * p ^ m - 1) m 0 x hM htie hμ' hexc'
 
 
+lemma near_root (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (m c e : ℕ) (hm : 1 ≤ m)
+    (hc0 : 0 < c) (hc : c < p ^ m) :
+    ∃ x : ℤ_[p], (p : ℤ_[p]) ^ (m + 1) ∣
+      x - ((c : ℤ_[p]) + (((p - 1) / 2 : ℕ) : ℤ_[p]) * (p : ℤ_[p]) ^ m) ∧
+    (∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) - x)) -
+      (-1) ^ (2 * p ^ m - 1) * (∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) + x)) ≠ 0 ∧
+    ‖(∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) - x)) -
+      (-1) ^ (2 * p ^ m - 1) * (∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) + x))‖ <
+      (p : ℝ) ^ (-(e : ℤ)) * ‖∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) - x)‖ := by
+  obtain ⟨x₀, hx0⟩ : ∃ x₀ : ℤ_[p],
+      x₀ = (c : ℤ_[p]) + (((p - 1) / 2 : ℕ) : ℤ_[p]) * (p : ℤ_[p]) ^ m := ⟨_, rfl⟩
+  have hp1 : (1 : ℝ) < p := by exact_mod_cast (by omega : 1 < p)
+  obtain ⟨ξ, ⟨hroot, hξ⟩, huniq⟩ := aligned_root p m c x₀ hp hm hc0 hc
+    (by rw [hx0, sub_self]; exact dvd_zero _)
+  have hpz : (p : ℤ_[p]) ^ (m + e + 1) ≠ 0 :=
+    pow_ne_zero _ (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero)
+  have h1 : (p : ℤ_[p]) ^ (m + 1) ∣ (ξ + (p : ℤ_[p]) ^ (m + e + 1)) - x₀ := by
+    have : (ξ + (p : ℤ_[p]) ^ (m + e + 1)) - x₀ = (ξ - x₀) + (p : ℤ_[p]) ^ (m + e + 1) := by ring
+    rw [this]; exact dvd_add hξ (pow_dvd_pow _ (by omega))
+  have hdv : (p : ℤ_[p]) ^ (m + 1) ∣ (ξ + (p : ℤ_[p]) ^ (m + e + 1)) -
+      ((c : ℤ_[p]) + (((p - 1) / 2 : ℕ) : ℤ_[p]) * (p : ℤ_[p]) ^ m) := by
+    rw [← hx0]; exact h1
+  obtain ⟨hM, -, -, -⟩ := aligned_data p m c (ξ + (p : ℤ_[p]) ^ (m + e + 1)) hp hm hc0 hc hdv
+  have hne : ξ + (p : ℤ_[p]) ^ (m + e + 1) ≠ ξ := by
+    intro h; apply hpz; simpa using h
+  have hnr : (∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) - (ξ + (p : ℤ_[p]) ^ (m + e + 1)))) ≠
+      (-1) ^ (2 * p ^ m - 1) *
+        (∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) + (ξ + (p : ℤ_[p]) ^ (m + e + 1)))) :=
+    fun h => hne (huniq _ ⟨h, h1⟩)
+  have hclose : (p : ℤ_[p]) ^ (m + e + 1) ∣ (ξ + (p : ℤ_[p]) ^ (m + e + 1)) - ξ := by
+    rw [add_sub_cancel_left]
+  obtain ⟨-, t, ht⟩ := moving_root_i p (2 * p ^ m - 1) m e _ ξ hM hroot hclose
+  have hF := sub_ne_zero.2 hnr
+  have hP : (∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) - (ξ + (p : ℤ_[p]) ^ (m + e + 1)))) ≠ 0 := by
+    intro h; apply hF; rw [ht, h]; simp
+  have hpos := norm_pos_iff.2 hP
+  have hle := PadicInt.norm_le_one t
+  have hlt : (p : ℝ) ^ (-((e + 1 : ℕ) : ℤ)) < (p : ℝ) ^ (-(e : ℤ)) :=
+    zpow_lt_zpow_right₀ hp1 (by push_cast; omega)
+  refine ⟨ξ + (p : ℤ_[p]) ^ (m + e + 1), hdv, hF, ?_⟩
+  calc _ = (p : ℝ) ^ (-((e + 1 : ℕ) : ℤ)) *
+          ‖∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) - (ξ + (p : ℤ_[p]) ^ (m + e + 1)))‖ * ‖t‖ := by
+        rw [ht, norm_mul, norm_mul, PadicInt.norm_p_pow]
+    _ ≤ (p : ℝ) ^ (-((e + 1 : ℕ) : ℤ)) *
+          ‖∏ k ∈ Icc 1 (2 * p ^ m - 1), ((k : ℤ_[p]) - (ξ + (p : ℤ_[p]) ^ (m + e + 1)))‖ :=
+        mul_le_of_le_one_right (by positivity) hle
+    _ < _ := mul_lt_mul_of_pos_right hlt hpos
+
 theorem generic_excess (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (φ : ℕ → ℕ) :
     Dense {x : ℤ_[p] | ∀ N : ℕ, ∃ n : ℕ, N ≤ n ∧
       (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) - (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x)) ≠ 0 ∧
@@ -1181,6 +1229,67 @@ theorem generic_excess (p : ℕ) [Fact p.Prime] (hp : 5 ≤ p) (φ : ℕ → ℕ
       (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) - (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x)) ≠ 0 ∧
       ‖(∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) - (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x))‖ <
         (p : ℝ) ^ (-(φ n : ℤ)) * ‖∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)‖} := by
-  sorry
+  have hp1 : (1 : ℝ) < p := by exact_mod_cast (by omega : 1 < p)
+  obtain ⟨U, hU⟩ : ∃ U : ℕ → Set ℤ_[p], ∀ N, U N = {x : ℤ_[p] | ∃ n : ℕ, N ≤ n ∧
+      (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) - (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x)) ≠ 0 ∧
+      ‖(∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) - (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x))‖ <
+        (p : ℝ) ^ (-(φ n : ℤ)) * ‖∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)‖} := ⟨_, fun _ => rfl⟩
+  have hS : {x : ℤ_[p] | ∀ N : ℕ, ∃ n : ℕ, N ≤ n ∧
+      (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) - (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x)) ≠ 0 ∧
+      ‖(∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) - (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x))‖ <
+        (p : ℝ) ^ (-(φ n : ℤ)) * ‖∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)‖} = ⋂ N, U N := by
+    ext x; simp only [Set.mem_setOf_eq, Set.mem_iInter, hU]
+  have hPc : ∀ n : ℕ, Continuous fun x : ℤ_[p] => ∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x) :=
+    fun n => continuous_finset_prod _ (fun k _ => continuous_const.sub continuous_id)
+  have hQc : ∀ n : ℕ, Continuous fun x : ℤ_[p] => ∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x) :=
+    fun n => continuous_finset_prod _ (fun k _ => continuous_const.add continuous_id)
+  have hFc : ∀ n : ℕ, Continuous fun x : ℤ_[p] =>
+      (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) - (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x)) :=
+    fun n => (hPc n).sub (continuous_const.mul (hQc n))
+  have hopen : ∀ N, IsOpen (U N) := by
+    intro N
+    rw [hU, isOpen_iff_mem_nhds]
+    rintro x ⟨n, hN, h1, h2⟩
+    have o1 := (isOpen_ne_fun (hFc n) continuous_const).mem_nhds (a := x) h1
+    have o2 := (isOpen_lt (hFc n).norm (continuous_const.mul (hPc n).norm)).mem_nhds (a := x) h2
+    filter_upwards [o1, o2] with y hy1 hy2
+    exact ⟨n, hN, hy1, hy2⟩
+  have hdense : ∀ N, Dense (U N) := by
+    intro N
+    rw [hU, Metric.dense_iff]
+    intro y ε hε
+    obtain ⟨K, hK⟩ := PadicInt.exists_pow_neg_lt p hε
+    obtain ⟨J, hJ⟩ : ∃ J, J = max N K := ⟨_, rfl⟩
+    have hNJ : N ≤ J := by omega
+    have hKJ : K ≤ J := by omega
+    have hpJ : 0 < p ^ J := pow_pos (by omega) J
+    have happ := PadicInt.appr_lt y J
+    have hc : y.appr J + p ^ J < p ^ (J + 1) := by
+      rw [pow_succ]; nlinarith [Nat.mul_le_mul_left (p ^ J) (show 2 ≤ p by omega)]
+    obtain ⟨x, hx1, hx2, hx3⟩ := near_root p hp (J + 1) (y.appr J + p ^ J) (φ (2 * p ^ (J + 1) - 1))
+      (by omega) (by omega) hc
+    have hlt : J + 1 < p ^ (J + 1) := Nat.lt_pow_self (by omega)
+    refine ⟨x, ?_, 2 * p ^ (J + 1) - 1, by omega, hx2, hx3⟩
+    rw [Metric.mem_ball, dist_eq_norm]
+    have h1 : (p : ℤ_[p]) ^ J ∣ x - (((y.appr J + p ^ J : ℕ) : ℤ_[p]) +
+        (((p - 1) / 2 : ℕ) : ℤ_[p]) * (p : ℤ_[p]) ^ (J + 1)) :=
+      dvd_trans (pow_dvd_pow _ (by omega)) hx1
+    have h2 : (p : ℤ_[p]) ^ J ∣ (((p - 1) / 2 : ℕ) : ℤ_[p]) * (p : ℤ_[p]) ^ (J + 1) :=
+      Dvd.dvd.mul_left (pow_dvd_pow _ (by omega)) _
+    have h3 : (p : ℤ_[p]) ^ J ∣ y - (y.appr J : ℤ_[p]) :=
+      Ideal.mem_span_singleton.1 (PadicInt.appr_spec J y)
+    have hdvd : (p : ℤ_[p]) ^ J ∣ x - y := by
+      have e : x - y = (x - (((y.appr J + p ^ J : ℕ) : ℤ_[p]) +
+          (((p - 1) / 2 : ℕ) : ℤ_[p]) * (p : ℤ_[p]) ^ (J + 1))) +
+          (((p - 1) / 2 : ℕ) : ℤ_[p]) * (p : ℤ_[p]) ^ (J + 1) + (p : ℤ_[p]) ^ J -
+          (y - (y.appr J : ℤ_[p])) := by push_cast; ring
+      rw [e]
+      exact dvd_sub (dvd_add (dvd_add h1 h2) dvd_rfl) h3
+    have hn := (PadicInt.norm_le_pow_iff_mem_span_pow (x - y) J).2 (Ideal.mem_span_singleton.2 hdvd)
+    have hz : (p : ℝ) ^ (-(J : ℤ)) ≤ (p : ℝ) ^ (-(K : ℤ)) :=
+      zpow_le_zpow_right₀ hp1.le (by omega)
+    exact lt_of_le_of_lt (hn.trans hz) hK
+  rw [hS]
+  exact ⟨dense_iInter_of_isOpen_nat hopen hdense, IsGδ.iInter_of_isOpen hopen⟩
 
 end A105751
