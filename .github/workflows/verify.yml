@@ -1,7 +1,7 @@
-name: Verify A105751 two-root lifting
+name: Verify A105751 finite returns
 on:
   push:
-    branches: [ci/a105751-two-root-depths]
+    branches: [ci/a105751-return-blocks]
 permissions:
   contents: read
 jobs:
@@ -32,9 +32,9 @@ jobs:
         run: |
           set -eo pipefail
           export PATH="$HOME/.elan/bin:$PATH"
-          cp ../A105751Hensel.lean A105751Hensel.lean
-          printf '\n#print axioms A105751.hensel_norm_at_zero\n#print axioms A105751.hensel_coefficients_at_zero\n#print axioms A105751.hensel_normalized_products\n#print axioms A105751.hensel_two_root_depths\n#print axioms A105751.hensel_normalized_two_products\n#print axioms A105751.normalized_linear_product_coeffs\n#print axioms A105751.normalized_linear_coefficient\n#print axioms A105751.split_product_coordinates\n#print axioms A105751.split_coefficient_difference\n#print axioms A105751.clear_normalized_product\n#print axioms A105751.norm_root_transport\n#print axioms A105751.padic_five_sqrt_neg_one\n' >> A105751Hensel.lean
-          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false A105751Hensel.lean | tee "$RUNNER_TEMP/hensel.txt"
-          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/hensel.txt")" = 12
-          awk '/depends on axioms/ { if ($0 !~ /\[propext, Classical.choice, Quot.sound\]$/) exit 1 }' "$RUNNER_TEMP/hensel.txt"
-          ! grep -E 'sorryAx|nativeDecide' "$RUNNER_TEMP/hensel.txt"
+          cp ../A105751Returns.lean A105751Returns.lean
+          printf '\n#print axioms A105751.Returns.blockProduct_append\n#print axioms A105751.Returns.finite_state_return\n#print axioms A105751.Returns.finite_block_return_mod\n#print axioms A105751.Returns.short_block_expansion\n#print axioms A105751.Returns.short_block_quotient\n#print axioms A105751.Returns.short_block_disk\n' >> A105751Returns.lean
+          lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false A105751Returns.lean | tee "$RUNNER_TEMP/returns.txt"
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/returns.txt")" = 6
+          awk '/depends on axioms/ { line=$0; sub(/^.*depends on axioms: /, "", line); gsub(/propext|Classical\.choice|Quot\.sound|[][ ,]/, "", line); if (line != "") exit 1 }' "$RUNNER_TEMP/returns.txt"
+          ! grep -E 'sorryAx|nativeDecide' "$RUNNER_TEMP/returns.txt"
