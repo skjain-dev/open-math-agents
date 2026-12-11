@@ -269,6 +269,91 @@ theorem moving_root_ii (p : ℕ) [Fact p.Prime] (n M μ : ℕ) (x : ℤ_[p])
   exact moving_core n M μ x a b ((-1) ^ n * u₀) (fun k hk' => (hab k hk').1)
     (fun k hk' => (hab k hk').2) hPne hPu h1u hsum
 
+section DistPart
+
+open Polynomial
+
+lemma poly_dist {p : ℕ} [Fact p.Prime] (n μ j : ℕ) (a b : ℕ → ℤ_[p]) (u : ℤ_[p])
+    (G : Polynomial ℤ_[p])
+    (hG : G = (∏ k ∈ Icc 1 n, (1 + C (-a k) * X)) - C u * ∏ k ∈ Icc 1 n, (1 + C (b k) * X))
+    (h1u : (p : ℤ_[p]) ^ (2 * μ + 1 + j) ∣ 1 - u)
+    (hsum : ‖∑ k ∈ Icc 1 n, (a k + b k)‖ = (p : ℝ) ^ (-(μ : ℤ)))
+    (z : ℤ_[p]) (hz : G.eval z = 0) (hz2 : (p : ℤ_[p]) ^ (μ + 1) ∣ z) :
+    (p : ℤ_[p]) ^ (μ + 1 + j) ∣ z := by
+  obtain ⟨e0, e1⟩ := G_data n a b u G hG
+  have hp : (1 : ℝ) < p := by exact_mod_cast (Fact.out : p.Prime).one_lt
+  have hp0 : (p : ℝ) ≠ 0 := by positivity
+  have hpos : (0 : ℝ) < (p : ℝ) ^ (-(μ : ℤ)) := zpow_pos (by linarith) _
+  have hu' : ‖1 - u‖ ≤ (p : ℝ) ^ (-((2 * μ + 1 + j : ℕ) : ℤ)) := by
+    rw [PadicInt.norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton]; exact h1u
+  have hD : ‖G.derivative.eval 0‖ = (p : ℝ) ^ (-(μ : ℤ)) := by
+    rw [e1]
+    have hrw : -(∑ k ∈ Icc 1 n, a k) - u * ∑ k ∈ Icc 1 n, b k =
+        -(∑ k ∈ Icc 1 n, (a k + b k)) + (1 - u) * ∑ k ∈ Icc 1 n, b k := by
+      rw [Finset.sum_add_distrib]; ring
+    rw [hrw]
+    have hlt : ‖(1 - u) * ∑ k ∈ Icc 1 n, b k‖ < ‖-(∑ k ∈ Icc 1 n, (a k + b k))‖ := by
+      rw [norm_neg, hsum, norm_mul]
+      calc ‖1 - u‖ * ‖∑ k ∈ Icc 1 n, b k‖ ≤ ‖1 - u‖ * 1 :=
+            mul_le_mul_of_nonneg_left (PadicInt.norm_le_one _) (norm_nonneg _)
+        _ = ‖1 - u‖ := mul_one _
+        _ ≤ (p : ℝ) ^ (-((2 * μ + 1 + j : ℕ) : ℤ)) := hu'
+        _ < (p : ℝ) ^ (-(μ : ℤ)) := zpow_lt_zpow_right₀ hp (by push_cast; omega)
+    rw [PadicInt.norm_add_eq_max_of_ne (ne_of_gt hlt), max_eq_left hlt.le, norm_neg, hsum]
+  have hzn : ‖z‖ < (p : ℝ) ^ (-(μ : ℤ)) := (pow_succ_dvd_iff μ z).1 hz2
+  obtain ⟨c, hc⟩ := Polynomial.binomExpansion G 0 z
+  have hcz : ‖c * z‖ < ‖G.derivative.eval 0‖ := by
+    rw [hD, norm_mul]
+    calc ‖c‖ * ‖z‖ ≤ 1 * ‖z‖ :=
+          mul_le_mul_of_nonneg_right (PadicInt.norm_le_one _) (norm_nonneg _)
+      _ = ‖z‖ := one_mul _
+      _ < _ := hzn
+  have hsn : ‖G.derivative.eval 0 + c * z‖ = (p : ℝ) ^ (-(μ : ℤ)) := by
+    rw [PadicInt.norm_add_eq_max_of_ne (ne_of_gt hcz), max_eq_left hcz.le, hD]
+  have heq : 1 - u = -((G.derivative.eval 0 + c * z) * z) := by
+    have h := hc
+    rw [zero_add, hz, e0] at h
+    linear_combination (-1 : ℤ_[p]) * h
+  have hnorm : ‖1 - u‖ = (p : ℝ) ^ (-(μ : ℤ)) * ‖z‖ := by
+    rw [heq, norm_neg, norm_mul, hsn]
+  have h1 : (p : ℝ) ^ (-(μ : ℤ)) * ‖z‖ ≤
+      (p : ℝ) ^ (-(μ : ℤ)) * (p : ℝ) ^ (-((μ + 1 + j : ℕ) : ℤ)) := by
+    rw [← hnorm]
+    refine hu'.trans (le_of_eq ?_)
+    rw [← zpow_add₀ hp0]; congr 1; push_cast; ring
+  have hfin := le_of_mul_le_mul_left h1 hpos
+  rw [PadicInt.norm_le_pow_iff_mem_span_pow, Ideal.mem_span_singleton] at hfin
+  exact hfin
+
+lemma moving_key {p : ℕ} [Fact p.Prime] (n M : ℕ) (x : ℤ_[p]) (a b : ℕ → ℤ_[p]) (u : ℤ_[p])
+    (G : Polynomial ℤ_[p])
+    (hG : G = (∏ k ∈ Icc 1 n, (1 + C (-a k) * X)) - C u * ∏ k ∈ Icc 1 n, (1 + C (b k) * X))
+    (ha : ∀ k ∈ Icc 1 n, (p : ℤ_[p]) ^ M = ((k : ℤ_[p]) - x) * a k)
+    (hb : ∀ k ∈ Icc 1 n, (p : ℤ_[p]) ^ M = ((k : ℤ_[p]) + x) * b k)
+    (hPu : (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x)) =
+      (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) * u) (s : ℤ_[p]) :
+    (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - (x + (p : ℤ_[p]) ^ M * s))) -
+        (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + (x + (p : ℤ_[p]) ^ M * s))) =
+      (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) * G.eval s := by
+  have h1 : ∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - (x + (p : ℤ_[p]) ^ M * s)) =
+      (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) * ∏ k ∈ Icc 1 n, (1 + (-a k) * s) := by
+    rw [← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun k hk => ?_
+    linear_combination (-s) * ha k hk
+  have h2 : ∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + (x + (p : ℤ_[p]) ^ M * s)) =
+      (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x)) * ∏ k ∈ Icc 1 n, (1 + b k * s) := by
+    rw [← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun k hk => ?_
+    linear_combination s * hb k hk
+  have h3 : G.eval s = (∏ k ∈ Icc 1 n, (1 + (-a k) * s)) -
+      u * ∏ k ∈ Icc 1 n, (1 + b k * s) := by
+    simp only [hG, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C,
+      Polynomial.eval_prod, Polynomial.eval_add, Polynomial.eval_one, Polynomial.eval_X]
+  rw [h1, h2, h3]
+  linear_combination (-(∏ k ∈ Icc 1 n, (1 + b k * s))) * hPu
+
+end DistPart
+
 theorem moving_root_dist (p : ℕ) [Fact p.Prime] (n M μ j : ℕ) (x ξ : ℤ_[p])
     (hM : ∀ k ∈ Icc 1 n, ¬ (p : ℤ_[p]) ^ (M + 1) ∣ (k : ℤ_[p]) - x ∧
       ¬ (p : ℤ_[p]) ^ (M + 1) ∣ (k : ℤ_[p]) + x)
@@ -280,6 +365,75 @@ theorem moving_root_dist (p : ℕ) [Fact p.Prime] (n M μ j : ℕ) (x ξ : ℤ_[
     (hroot : (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - ξ)) = (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + ξ)))
     (hclose : (p : ℤ_[p]) ^ (M + μ + 1) ∣ ξ - x) :
     (p : ℤ_[p]) ^ (M + μ + 1 + j) ∣ ξ - x := by
-  sorry
+  have hp0 : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+  have hk : ∀ k ∈ Icc 1 n,
+      ((k : ℤ_[p]) - x ≠ 0 ∧ (k : ℤ_[p]) - x ∣ (p : ℤ_[p]) ^ M) ∧
+      ((k : ℤ_[p]) + x ≠ 0 ∧ (k : ℤ_[p]) + x ∣ (p : ℤ_[p]) ^ M) :=
+    fun k hk => ⟨dvd_pow_of_not_dvd M _ (hM k hk).1, dvd_pow_of_not_dvd M _ (hM k hk).2⟩
+  have hex : ∀ k : ℕ, ∃ a b : ℤ_[p], k ∈ Icc 1 n →
+      (p : ℤ_[p]) ^ M = ((k : ℤ_[p]) - x) * a ∧ (p : ℤ_[p]) ^ M = ((k : ℤ_[p]) + x) * b := by
+    intro k
+    by_cases h : k ∈ Icc 1 n
+    · obtain ⟨⟨_, a, ha⟩, ⟨_, b, hb⟩⟩ := hk k h
+      exact ⟨a, b, fun _ => ⟨ha, hb⟩⟩
+    · exact ⟨0, 0, fun h' => absurd h' h⟩
+  choose a b hab using hex
+  have hPne : (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun k hk' => (hk k hk').1.1
+  obtain ⟨u₀, hu₀⟩ := dvd_of_norm_le _ _ hPne htie.ge
+  obtain ⟨g, hg⟩ := hexc
+  have h1u : (p : ℤ_[p]) ^ (2 * μ + 1 + j) ∣ 1 - (-1) ^ n * u₀ := by
+    refine ⟨g, ?_⟩
+    apply mul_left_cancel₀ hPne
+    linear_combination hg + (-1) ^ n * hu₀
+  have hPu : (-1) ^ n * (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) + x)) =
+      (∏ k ∈ Icc 1 n, ((k : ℤ_[p]) - x)) * ((-1) ^ n * u₀) := by
+    linear_combination (-1) ^ n * hu₀
+  have hsum : ‖∑ k ∈ Icc 1 n, (a k + b k)‖ = (p : ℝ) ^ (-(μ : ℤ)) := by
+    have hq : ((∑ k ∈ Icc 1 n, (a k + b k) : ℤ_[p]) : ℚ_[p]) = (p : ℚ_[p]) ^ M *
+        ∑ k ∈ Icc 1 n, (((k : ℚ_[p]) - (x : ℚ_[p]))⁻¹ + ((k : ℚ_[p]) + (x : ℚ_[p]))⁻¹) := by
+      rw [padicInt_coe_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k hk' => ?_
+      obtain ⟨h1, h2⟩ := hab k hk'
+      have hq1 : (p : ℚ_[p]) ^ M = ((k : ℚ_[p]) - (x : ℚ_[p])) * (a k : ℚ_[p]) := by
+        have := congrArg (fun z : ℤ_[p] => (z : ℚ_[p])) h1
+        simpa using this
+      have hq2 : (p : ℚ_[p]) ^ M = ((k : ℚ_[p]) + (x : ℚ_[p])) * (b k : ℚ_[p]) := by
+        have := congrArg (fun z : ℤ_[p] => (z : ℚ_[p])) h2
+        simpa using this
+      have c1 : ((k : ℚ_[p]) - (x : ℚ_[p])) ≠ 0 := fun h0 => by
+        rw [h0, zero_mul] at hq1; exact pow_ne_zero M hp0 hq1
+      have c2 : ((k : ℚ_[p]) + (x : ℚ_[p])) ≠ 0 := fun h0 => by
+        rw [h0, zero_mul] at hq2; exact pow_ne_zero M hp0 hq2
+      have e1 : (a k : ℚ_[p]) = (p : ℚ_[p]) ^ M * ((k : ℚ_[p]) - (x : ℚ_[p]))⁻¹ :=
+        (eq_mul_inv_iff_mul_eq₀ c1).mpr (by rw [hq1]; ring)
+      have e2 : (b k : ℚ_[p]) = (p : ℚ_[p]) ^ M * ((k : ℚ_[p]) + (x : ℚ_[p]))⁻¹ :=
+        (eq_mul_inv_iff_mul_eq₀ c2).mpr (by rw [hq2]; ring)
+      push_cast
+      rw [e1, e2]; ring
+    have hpM : ‖(p : ℚ_[p]) ^ M‖ = (p : ℝ) ^ (-(M : ℤ)) := by
+      first
+        | (rw [norm_pow, padicNormE.norm_p, inv_pow, ← zpow_natCast, ← zpow_neg])
+        | simp [norm_pow]
+    have hp1 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
+    rw [← PadicInt.padic_norm_e_of_padicInt, hq, norm_mul, hμ, hpM, ← zpow_add₀ hp1]
+    congr 1; ring
+  obtain ⟨G, hG⟩ : ∃ G : Polynomial ℤ_[p],
+      G = (∏ k ∈ Icc 1 n, (1 + Polynomial.C (-a k) * Polynomial.X)) -
+        Polynomial.C ((-1) ^ n * u₀) *
+          ∏ k ∈ Icc 1 n, (1 + Polynomial.C (b k) * Polynomial.X) := ⟨_, rfl⟩
+  obtain ⟨w, hw⟩ := hclose
+  have hs : ξ = x + (p : ℤ_[p]) ^ M * ((p : ℤ_[p]) ^ (μ + 1) * w) := by
+    rw [show M + μ + 1 = M + (μ + 1) by ring, pow_add] at hw
+    linear_combination hw
+  have hk := moving_key n M x a b ((-1) ^ n * u₀) G hG (fun k hk' => (hab k hk').1)
+    (fun k hk' => (hab k hk').2) hPu ((p : ℤ_[p]) ^ (μ + 1) * w)
+  rw [← hs, hroot, sub_self] at hk
+  have hG0 : G.eval ((p : ℤ_[p]) ^ (μ + 1) * w) = 0 :=
+    (mul_eq_zero.mp hk.symm).resolve_left hPne
+  have hd := poly_dist n μ j a b ((-1) ^ n * u₀) G hG h1u hsum _ hG0 (dvd_mul_right _ _)
+  have hxx : ξ - x = (p : ℤ_[p]) ^ M * ((p : ℤ_[p]) ^ (μ + 1) * w) := by rw [hs]; ring
+  rw [hxx, show M + μ + 1 + j = M + (μ + 1 + j) by ring, pow_add]
+  exact mul_dvd_mul_left _ hd
 
 end A105751
