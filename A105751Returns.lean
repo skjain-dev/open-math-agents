@@ -74,10 +74,13 @@ theorem splitRatio_add_three {K : Type*} [Field K] (r : K) (hr : r ^ 2 = -1) (n 
   have hthree : (((n + 2 : ℕ) : K) + 1) = (n : K) + 3 := by push_cast; ring
   have hneg := short_block_expansion (n : K) (-r) (by rw [neg_sq, hr])
   simp only [mul_neg, neg_mul, ← sub_eq_add_neg] at hneg
+  have hproducts (z a b c d e f : K) :
+      z * (a / b) * (c / d) * (e / f) = z * ((a * c * e) / (b * d * f)) := by
+    simp only [div_eq_mul_inv, mul_inv_rev]
+    ac_rfl
   unfold splitRatio
   rw [Finset.prod_range_succ, Finset.prod_range_succ, Finset.prod_range_succ,
-    htwo, hthree, mul_assoc, mul_assoc, ← mul_assoc _ _ (_ / _), div_mul_div_comm,
-    div_mul_div_comm, short_block_expansion _ _ hr, hneg]
+    htwo, hthree, hproducts, short_block_expansion _ _ hr, hneg]
 
 /-- Exact denominator and displacement norms on the disk around a three-factor return. -/
 theorem short_block_disk {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) (x r : ℚ_[p])
@@ -108,7 +111,7 @@ theorem short_block_disk {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p) (x r : ℚ_[p])
     rw [sub_eq_add_neg]
     refine (Padic.nonarchimedean _ _).trans (max_le ?_ ?_)
     · rw [norm_mul, norm_neg]
-      exact mul_le_one₀ (by simpa using hnat 3) (norm_nonneg x) hx1.le
+      exact (mul_le_of_le_one_right (norm_nonneg _) hx1.le).trans (by simpa using hnat 3)
     · rw [norm_neg]
       simpa using hnat 12
   have hsmall : ‖x * (-3 * x - 12)‖ < ‖(10 : ℚ_[p])‖ := by

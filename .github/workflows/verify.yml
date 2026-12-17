@@ -1,7 +1,7 @@
 name: Verify A105751 finite returns
 on:
   push:
-    branches: [ci/a105751-return-blocks]
+    branches: [ci/a105751-return-blocks-dec18]
 permissions:
   contents: read
 jobs:
