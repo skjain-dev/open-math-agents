@@ -33,8 +33,8 @@ jobs:
           set -eo pipefail
           export PATH="$HOME/.elan/bin:$PATH"
           cp ../A105751Returns.lean A105751Returns.lean
-          printf '\n#print axioms A105751.Returns.blockProduct_append\n#print axioms A105751.Returns.finite_state_return\n#print axioms A105751.Returns.finite_block_return_mod\n#print axioms A105751.Returns.short_block_expansion\n#print axioms A105751.Returns.short_block_quotient\n#print axioms A105751.Returns.short_block_disk\n' >> A105751Returns.lean
+          printf '\n#print axioms A105751.Returns.blockProduct_append\n#print axioms A105751.Returns.finite_state_return\n#print axioms A105751.Returns.finite_block_return_mod\n#print axioms A105751.Returns.short_block_expansion\n#print axioms A105751.Returns.short_block_quotient\n#print axioms A105751.Returns.short_block_disk\n#print axioms A105751.Returns.splitRatio_add_three\n#print axioms A105751.Returns.splitRatio_endpoint_bound\n' >> A105751Returns.lean
           lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false A105751Returns.lean | tee "$RUNNER_TEMP/returns.txt"
-          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/returns.txt")" = 6
+          test "$(grep -c 'depends on axioms' "$RUNNER_TEMP/returns.txt")" = 8
           awk '/depends on axioms/ { line=$0; sub(/^.*depends on axioms: /, "", line); gsub(/propext|Classical\.choice|Quot\.sound|[][ ,]/, "", line); if (line != "") exit 1 }' "$RUNNER_TEMP/returns.txt"
           ! grep -E 'sorryAx|nativeDecide' "$RUNNER_TEMP/returns.txt"
