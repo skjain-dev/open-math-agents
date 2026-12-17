@@ -153,4 +153,31 @@ theorem splitRatio_endpoint_bound {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p)
   rw [hsum]
   exact (Padic.nonarchimedean _ _).trans (by rw [norm_neg])
 
+/-- If a return is accurate to radius ε and n is sufficiently divisible, both
+endpoints lie in that ball and one of them is at distance at least ‖n‖/‖10‖. -/
+theorem splitRatio_return_pair {p : ℕ} [Fact p.Prime] (hp : 5 ≤ p)
+    (n : ℕ) (r : ℚ_[p]) (hr : r ^ 2 = -1) (ε : ℝ) (hε : ε < 1)
+    (hn : ‖(n : ℚ_[p])‖ ≤ ε * ‖(10 : ℚ_[p])‖)
+    (hreturn : ‖splitRatio r n - 1‖ ≤ ε) :
+    ‖(n : ℚ_[p])‖ / ‖(10 : ℚ_[p])‖ ≤
+      max ‖splitRatio r n - 1‖ ‖splitRatio r (n + 3) - 1‖ ∧
+    max ‖splitRatio r n - 1‖ ‖splitRatio r (n + 3) - 1‖ ≤ ε := by
+  have hpos : 0 < ‖(10 : ℚ_[p])‖ := norm_pos_iff.mpr (by norm_num)
+  have hn' := hn.trans_lt (mul_lt_of_lt_one_left hpos hε)
+  have hsmall : ‖splitRatio r n - 1‖ < ‖(1 : ℚ_[p])‖ := by
+    rw [norm_one]
+    exact hreturn.trans_lt hε
+  have htie : ‖splitRatio r n‖ = 1 := by
+    have h := Padic.add_eq_max_of_ne hsmall.ne
+    rwa [sub_add_cancel, max_eq_right hsmall.le, norm_one] at h
+  obtain ⟨hdisp, hbound⟩ := splitRatio_endpoint_bound hp n r hr hn' htie
+  refine ⟨(div_le_iff₀ hpos).mpr hbound, max_le hreturn ?_⟩
+  have hdiff : ‖splitRatio r (n + 3) - splitRatio r n‖ ≤ ε := by
+    by_contra! h
+    exact (hdisp.le.trans hn).not_gt (mul_lt_mul_of_pos_right h hpos)
+  have hsum : splitRatio r (n + 3) - 1 =
+      (splitRatio r (n + 3) - splitRatio r n) + (splitRatio r n - 1) := by ring
+  rw [hsum]
+  exact (Padic.nonarchimedean _ _).trans (max_le hdiff hreturn)
+
 end A105751.Returns
