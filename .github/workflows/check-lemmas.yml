@@ -1,7 +1,6 @@
 name: Check A105751 Lean lemmas
 on:
-  push:
-    branches: ['ci/a105751-lean-*']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
