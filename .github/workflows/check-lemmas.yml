@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           retry_download() {
             local delay
-            for delay in 5 15 40; do
+            for delay in 2 4 6 8 10 12 16 20 30; do
               "$@" && return 0
               sleep "$delay"
             done
@@ -36,14 +36,18 @@ jobs:
           curl -fsSL --retry 4 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
           retry_download sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          rev=$(python3 -c 'import json; print(next(p["rev"] for p in json.load(open("lake-manifest.json"))["packages"] if p["name"] == "mathlib"))')
-          [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
-          mathlib=.lake/packages/mathlib
-          git init -q "$mathlib"
-          git -C "$mathlib" remote add origin https://github.com/leanprover-community/mathlib4
-          retry_download git -C "$mathlib" fetch --no-tags --depth=1 origin "$rev"
-          git -C "$mathlib" checkout --detach "$rev"
-          test "$(git -C "$mathlib" rev-parse HEAD)" = "$rev"
+          python3 -c 'import json; [print(p["name"], p["url"], p["rev"]) for p in json.load(open("lake-manifest.json"))["packages"]]' > "$RUNNER_TEMP/pins.txt"
+          while read -r name url rev; do
+            [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]]
+            [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
+            [[ "$url" =~ ^https://github\.com/(leanprover-community|leanprover)/[A-Za-z0-9_-]+$ ]]
+            dep=".lake/packages/$name"
+            git init -q "$dep"
+            git -C "$dep" remote add origin "$url"
+            retry_download git -C "$dep" fetch --no-tags --depth=1 origin "$rev"
+            git -C "$dep" checkout --detach "$rev"
+            test "$(git -C "$dep" rev-parse HEAD)" = "$rev"
+          done < "$RUNNER_TEMP/pins.txt"
           retry_download lake exe cache get Mathlib.NumberTheory.Padics.Hensel Mathlib.Tactic
       - name: Compile every lemma file and audit its axioms
         working-directory: formal-conjectures
