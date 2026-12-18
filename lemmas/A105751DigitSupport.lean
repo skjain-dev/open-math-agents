@@ -1,6 +1,7 @@
 import Mathlib.Tactic
 
 -- audit: A105751.DigitSupport.triangle_support
+-- audit: A105751.DigitSupport.odd_support_bound
 
 /-! Finite parity argument for the support of a triangular square. -/
 
@@ -17,8 +18,7 @@ def triangle (C : ℤ) (y : ℕ → ℤ) (n : ℕ) : ℤ :=
 lemma even_prefix_detected (C : ℤ) (y : ℕ → ℤ) (hC : Odd C) (j : ℕ)
     (h : ¬ Odd (prefixSum y j)) : triangle C y (2 * j) ≠ 0 := by
   obtain ⟨a, ha⟩ := hC
-  have he : Even (prefixSum y j) := by
-    simpa using (Int.not_odd_iff_even.mp h)
+  have he : Even (prefixSum y j) := Int.not_odd_iff_even.mp h
   obtain ⟨b, hb⟩ := he
   unfold triangle
   rw [show 2 * j / 2 = j by omega, ha, hb]
@@ -46,7 +46,9 @@ lemma odd_prefix_detected (C : ℤ) (y : ℕ → ℤ) (hC : Odd C) (n : ℕ)
       omega
     have hd : Disjoint (range (n / 2 + 1)) (Ioc (n / 2) n) := by
       rw [disjoint_left]
-      simp only [mem_range, mem_Ioc]
+      intro i hi hi'
+      have hlo := (mem_Ioc.mp hi').1
+      have hhi := mem_range.mp hi
       omega
     unfold prefixSum
     rw [hsplit, sum_union hd, add_sub_cancel_left]
@@ -119,5 +121,20 @@ theorem triangle_support (C : ℤ) (y : ℕ → ℤ) (hC : Odd C) (M : ℕ) :
     bad.image (fun j => 2 * j + 1)) sums
   rw [Nat.add_mul]
   omega
+
+/-- Convert the triangular support count and a quadratic upper estimate
+on its nonzero coefficients into an explicit cubic inequality. -/
+theorem odd_support_bound (C : ℤ) (y : ℕ → ℤ) (hC : Odd C) (M p L : ℕ) :
+    let A := (range (M + 1)).filter fun i => y i ≠ 0
+    let B := (range (M + 1)).filter fun i => triangle C y i ≠ 0
+    (p - 1) * B.card ≤ C.natAbs ^ 2 + L ^ 2 * A.card ^ 2 →
+    (p - 1) * (M / 2 + 1) ≤
+      (A.card + 4) * (C.natAbs ^ 2 + L ^ 2 * A.card ^ 2) := by
+  intro A B hB
+  have hA : M / 2 + 1 ≤ (A.card + 4) * B.card := triangle_support C y hC M
+  calc
+    _ ≤ (p - 1) * ((A.card + 4) * B.card) := Nat.mul_le_mul_left _ hA
+    _ = (A.card + 4) * ((p - 1) * B.card) := Nat.mul_left_comm _ _ _
+    _ ≤ _ := Nat.mul_le_mul_left _ hB
 
 end A105751.DigitSupport
