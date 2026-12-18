@@ -1,0 +1,33 @@
+name: Check A105751 Lean lemmas
+on:
+  push:
+    branches: ['ci/a105751-lean-*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: google-deepmind/formal-conjectures
+          ref: 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+          path: formal-conjectures
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain and fetch Mathlib on the runner
+        working-directory: formal-conjectures
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get Mathlib
+      - name: Compile every lemma file and audit its axioms
+        working-directory: formal-conjectures
+        run: |
+          export PATH="$HOME/.elan/bin:$PATH"
+          sha256sum ../lemmas/*.lean
+          python3 ../check_lemmas.py ../lemmas
