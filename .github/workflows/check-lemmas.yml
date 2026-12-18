@@ -19,11 +19,32 @@ jobs:
           persist-credentials: false
       - name: Install the pinned Lean toolchain and fetch Mathlib on the runner
         working-directory: formal-conjectures
+        env:
+          GIT_CONFIG_COUNT: '1'
+          GIT_CONFIG_KEY_0: http.version
+          GIT_CONFIG_VALUE_0: HTTP/1.1
         run: |
           set -euo pipefail
-          curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          retry_download() {
+            local delay
+            for delay in 5 15 40; do
+              "$@" && return 0
+              sleep "$delay"
+            done
+            "$@"
+          }
+          curl -fsSL --retry 4 --retry-all-errors https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          retry_download sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          lake exe cache get Mathlib.NumberTheory.Padics.Hensel Mathlib.Tactic
+          rev=$(python3 -c 'import json; print(next(p["rev"] for p in json.load(open("lake-manifest.json"))["packages"] if p["name"] == "mathlib"))')
+          [[ "$rev" =~ ^[0-9a-f]{40}$ ]]
+          mathlib=.lake/packages/mathlib
+          git init -q "$mathlib"
+          git -C "$mathlib" remote add origin https://github.com/leanprover-community/mathlib4
+          retry_download git -C "$mathlib" fetch --no-tags --depth=1 origin "$rev"
+          git -C "$mathlib" checkout --detach "$rev"
+          test "$(git -C "$mathlib" rev-parse HEAD)" = "$rev"
+          retry_download lake exe cache get Mathlib.NumberTheory.Padics.Hensel Mathlib.Tactic
       - name: Compile every lemma file and audit its axioms
         working-directory: formal-conjectures
         run: |
