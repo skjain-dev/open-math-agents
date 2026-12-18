@@ -24,7 +24,7 @@ jobs:
           set -euo pipefail
           curl -fsSL --retry 4 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           export PATH="$HOME/.elan/bin:$PATH"
-          lake exe cache get Mathlib
+          lake exe cache get Mathlib.NumberTheory.Padics.Hensel Mathlib.Tactic
       - name: Compile every lemma file and audit its axioms
         working-directory: formal-conjectures
         run: |
