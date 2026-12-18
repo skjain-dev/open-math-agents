@@ -78,8 +78,9 @@ theorem triangle_support (C : ℤ) (y : ℕ → ℤ) (hC : Odd C) (M : ℕ) :
     apply card_le_card_of_injOn (fun j => 2 * j)
     · intro j hj
       obtain ⟨hj, he⟩ := mem_filter.mp hj
-      exact mem_filter.mpr ⟨mem_range.mpr (by have := mem_range.mp hj; omega),
-        even_prefix_detected C y hC j he⟩
+      have hj' := mem_range.mp hj
+      have hindex : 2 * j < M + 1 := by omega
+      exact mem_filter.mpr ⟨mem_range.mpr hindex, even_prefix_detected C y hC j he⟩
     · intro i _ j _ heq
       change 2 * i = 2 * j at heq
       omega

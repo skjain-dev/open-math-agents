@@ -161,8 +161,9 @@ jobs:
               apply card_le_card_of_injOn (fun j => 2 * j)
               · intro j hj
                 obtain ⟨hj, he⟩ := mem_filter.mp hj
-                exact mem_filter.mpr ⟨mem_range.mpr (by have := mem_range.mp hj; omega),
-                  even_prefix_detected C y hC j he⟩
+                have hj' := mem_range.mp hj
+                have hindex : 2 * j < M + 1 := by omega
+                exact mem_filter.mpr ⟨mem_range.mpr hindex, even_prefix_detected C y hC j he⟩
               · intro i _ j _ heq
                 change 2 * i = 2 * j at heq
                 omega
@@ -222,7 +223,7 @@ jobs:
 
           end A105751.DigitSupport
           END_OF_A105751_SOURCE
-          echo '1bc9ead5e441a87bdd79ad7e315ecb6728994d7303f1c073803b39a8cecd74c0  lemmas/A105751DigitSupport.lean' | sha256sum --check
+          echo '7d5a1448a91d09d24e83c7b124d6579a360162d45b8694b9a3c02e3a3885c3ac  lemmas/A105751DigitSupport.lean' | sha256sum --check
       - name: Verify source for A105751Returns.lean
         run: |
           set -eu
