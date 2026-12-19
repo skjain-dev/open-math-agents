@@ -93,7 +93,7 @@ lemma factor_shift (a x : ℚ_[p]) (ha : ‖a‖ < 1) :
     have hp : x+a ≠ 0 := norm_pos_iff.mp (by rw [hu.mpr h]; norm_num)
     rw [factor, if_pos (hu.mpr h), factor, if_pos h, transfer, if_pos h]
     field_simp
-    <;> ring
+    ring
   · rw [factor, if_neg (mt hu.mp h), factor, if_neg h, transfer, if_neg h, one_mul]
 
 lemma layer_one (N : ℕ) (x : ℚ_[p]) (hN : ‖(N : ℚ_[p])‖ < 1) :
@@ -109,7 +109,7 @@ lemma layer_one (N : ℕ) (x : ℚ_[p]) (hN : ‖(N : ℚ_[p])‖ < 1) :
 
 /-- The endpoint transfer of the unit product for every nonnegative shift. -/
 theorem layer_shift (N : ℕ) (x : ℚ_[p]) (hN : ‖(N : ℚ_[p])‖ < 1) (h : ℕ) :
-    layer N (x+h) = layer N x * walk (transfer N) x h := by
+    layer N (x+(h : ℚ_[p])) = layer N x * walk (transfer N) x h := by
   induction h with
   | zero => simp [walk]
   | succ h ih =>

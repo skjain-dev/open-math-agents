@@ -516,7 +516,7 @@ jobs:
               have hp : x+a ≠ 0 := norm_pos_iff.mp (by rw [hu.mpr h]; norm_num)
               rw [factor, if_pos (hu.mpr h), factor, if_pos h, transfer, if_pos h]
               field_simp
-              <;> ring
+              ring
             · rw [factor, if_neg (mt hu.mp h), factor, if_neg h, transfer, if_neg h, one_mul]
 
           lemma layer_one (N : ℕ) (x : ℚ_[p]) (hN : ‖(N : ℚ_[p])‖ < 1) :
@@ -532,7 +532,7 @@ jobs:
 
           /-- The endpoint transfer of the unit product for every nonnegative shift. -/
           theorem layer_shift (N : ℕ) (x : ℚ_[p]) (hN : ‖(N : ℚ_[p])‖ < 1) (h : ℕ) :
-              layer N (x+h) = layer N x * walk (transfer N) x h := by
+              layer N (x+(h : ℚ_[p])) = layer N x * walk (transfer N) x h := by
             induction h with
             | zero => simp [walk]
             | succ h ih =>
@@ -566,7 +566,7 @@ jobs:
           end
           end A105751.Interpolation
           END_OF_A105751_SOURCE
-          echo 'eae25b6bf3d3f5e1880d0750583a9388c5fa859eec48a6b2b5c3800d4e0208b9  lemmas/A105751Interpolation.lean' | sha256sum --check
+          echo '65e13b728bf52d3e2bb37f839259d365cfb173df8acf90d98438bc6ef899c65c  lemmas/A105751Interpolation.lean' | sha256sum --check
       - name: Install the pinned Lean toolchain and fetch Mathlib on the runner
         env:
           GIT_CONFIG_COUNT: '1'
