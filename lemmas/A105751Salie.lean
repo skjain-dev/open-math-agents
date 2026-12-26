@@ -1,6 +1,7 @@
 import Mathlib.Tactic
 
 -- audit: A105751.Salie.on_target A105751.Salie.off_target A105751.Salie.cubic_gap
+-- audit: A105751.Salie.sharp_off A105751.Salie.primitive_gap
 
 /-! Exact combinatorics of the cubic correlation for a set with unique
 three-term sums. The application uses residues of square roots of split
@@ -21,6 +22,7 @@ def count (s : Finset G) (y : G) : ℕ :=
 
 variable {s : Finset G} {y : G}
 
+omit [DecidableEq G] in
 lemma two (h : UniqueThree s) {a b d e : G}
     (ha : a ∈ s) (hb : b ∈ s) (hd : d ∈ s) (he : e ∈ s)
     (eq : a + b = d + e) : (a = d ∧ b = e) ∨ (a = e ∧ b = d) := by
@@ -64,8 +66,8 @@ theorem on_target (h : UniqueThree s) (hy : y ∈ s) :
   simp only [Finset.insert_eq_of_mem (Finset.mem_singleton_self _), Finset.card_singleton]
   omega
 
-theorem off_target (h : UniqueThree s) (hy : y ∉ s) :
-    count s y ≤ 2 := by
+lemma miss_both (h : UniqueThree s) (hy : y ∉ s) :
+    count s y ≤ 2 ∧ 5 * count s y ≤ 2 * (2 * s.card - 1) := by
   unfold count
   by_cases hex : ∃ c ∈ s, (pairs s y c).Nonempty
   · obtain ⟨c, hc, ⟨a,b⟩, hab⟩ := hex
@@ -73,7 +75,34 @@ theorem off_target (h : UniqueThree s) (hy : y ∉ s) :
       simpa only [pairs, Finset.mem_filter, Finset.mem_product] using hab)
     rw [Finset.sum_eq_single_of_mem c hc]
     · rw [pair_eq h ha hb eq]
-      exact (Finset.card_insert_le _ _).trans (by simp)
+      have hac : a ≠ c := by
+        intro h
+        subst c
+        rw [add_comm a b] at eq
+        exact hy ((add_right_cancel eq) ▸ hb)
+      have hbc : b ≠ c := by
+        intro h
+        subst c
+        exact hy ((add_right_cancel eq) ▸ ha)
+      by_cases hsame : a = b
+      · subst b
+        have sub : ({a,c} : Finset G) ⊆ s := by
+          intro x hx
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+          rcases hx with rfl | rfl <;> assumption
+        have bound := Finset.card_le_card sub
+        simp [hac] at bound
+        simp only [Finset.insert_eq_of_mem (Finset.mem_singleton_self _), Finset.card_singleton]
+        omega
+      · have sub : ({a,b,c} : Finset G) ⊆ s := by
+          intro x hx
+          simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+          rcases hx with rfl | rfl | rfl <;> assumption
+        have bound := Finset.card_le_card sub
+        simp [hsame,hac,hbc] at bound
+        have small : ({(a,b),(b,a)} : Finset (G × G)).card ≤ 2 :=
+          (Finset.card_insert_le _ _).trans (by simp)
+        omega
     · intro f hf hfc
       apply Finset.card_eq_zero.mpr
       apply Finset.eq_empty_iff_forall_notMem.mpr
@@ -93,6 +122,37 @@ theorem off_target (h : UniqueThree s) (hy : y ∉ s) :
       exact Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp
         (fun hn => hex ⟨c,hc,hn⟩))
     rw [Finset.sum_eq_zero hz]
+    omega
+
+theorem off_target (h : UniqueThree s) (hy : y ∉ s) :
+    count s y ≤ 2 := (miss_both h hy).1
+
+theorem sharp_off (h : UniqueThree s) (hy : y ∉ s) :
+    5 * count s y ≤ 2 * (2 * s.card - 1) := (miss_both h hy).2
+
+/-- The two levels need only be linked by monotonicity of their counts
+and the upper bound on the lower-precision count. Clear all denominators
+so that the statement also handles a negative correlation. -/
+theorem primitive_gap (h : UniqueThree s) {p l : ℕ} (hp : 2 ≤ p)
+    (lo : count s y ≤ l) (hi : l ≤ 2 * s.card - 1) :
+    y ∈ s ↔ 5 * l + (p - 1) * (2 * (2 * s.card - 1)) < p * (5 * count s y) := by
+  constructor
+  · intro hy
+    have hon := on_target h hy
+    have hsize : 2 * s.card - 1 = count s y := by omega
+    have pos : 0 < (p - 1) * count s y := Nat.mul_pos (by omega) (by omega)
+    have eq : l = count s y := by omega
+    rw [eq, hsize]
+    have ep : p = (p - 1) + 1 := by omega
+    conv_rhs => lhs; rw [ep]
+    nlinarith
+  · intro ht
+    by_contra hy
+    have mul := Nat.mul_le_mul_left (p - 1) (sharp_off h hy)
+    have ep : p = (p - 1) + 1 := by omega
+    have e : p * (5 * count s y) = (p - 1) * (5 * count s y) + 5 * count s y := by
+      conv_lhs => lhs; rw [ep]
+      ring
     omega
 
 theorem cubic_gap (h : UniqueThree s) (hs : 2 ≤ s.card) :
