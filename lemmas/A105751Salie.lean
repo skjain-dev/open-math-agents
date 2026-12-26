@@ -1,0 +1,108 @@
+import Mathlib.Tactic
+
+-- audit: A105751.Salie.on_target A105751.Salie.off_target A105751.Salie.cubic_gap
+
+/-! Exact combinatorics of the cubic correlation for a set with unique
+three-term sums. The application uses residues of square roots of split
+ratios. The arithmetic uniqueness and the Fourier expansion are separate. -/
+namespace A105751.Salie
+
+variable {G : Type*} [AddCommGroup G] [DecidableEq G]
+
+def UniqueThree (s : Finset G) : Prop :=
+  ∀ a ∈ s, ∀ b ∈ s, ∀ c ∈ s, ∀ d ∈ s, ∀ e ∈ s, ∀ f ∈ s,
+    a + b + c = d + e + f → c = d ∨ c = e ∨ c = f
+
+def pairs (s : Finset G) (y c : G) : Finset (G × G) :=
+  (s ×ˢ s).filter (fun t => t.1 + t.2 = y + c)
+
+def count (s : Finset G) (y : G) : ℕ :=
+  ∑ c ∈ s, (pairs s y c).card
+
+variable {s : Finset G} {y : G}
+
+lemma two (h : UniqueThree s) {a b d e : G}
+    (ha : a ∈ s) (hb : b ∈ s) (hd : d ∈ s) (he : e ∈ s)
+    (eq : a + b = d + e) : (a = d ∧ b = e) ∨ (a = e ∧ b = d) := by
+  have hz := h b hb d hd a ha d hd e he d hd (by rw [show b + d + a = a + b + d by abel, eq])
+  rcases hz with hd1 | he1 | hd1
+  · subst a
+    exact Or.inl ⟨rfl, add_left_cancel eq⟩
+  · subst a
+    rw [add_comm d e] at eq
+    exact Or.inr ⟨rfl, add_left_cancel eq⟩
+  · subst a
+    exact Or.inl ⟨rfl, add_left_cancel eq⟩
+
+lemma pair_eq (h : UniqueThree s) {a b c : G} (ha : a ∈ s) (hb : b ∈ s)
+    (eq : a + b = y + c) : pairs s y c = {(a,b),(b,a)} := by
+  ext ⟨u,v⟩
+  simp only [pairs, Finset.mem_filter, Finset.mem_product, Finset.mem_insert,
+    Finset.mem_singleton, Prod.mk.injEq]
+  constructor
+  · rintro ⟨⟨hu,hv⟩, hev⟩
+    exact two h hu hv ha hb (hev.trans eq.symm)
+  · rintro (⟨rfl,rfl⟩ | ⟨rfl,rfl⟩)
+    · exact ⟨⟨ha,hb⟩,eq⟩
+    · exact ⟨⟨hb,ha⟩,(add_comm _ _).trans eq⟩
+
+theorem on_target (h : UniqueThree s) (hy : y ∈ s) :
+    count s y + 1 = 2 * s.card := by
+  unfold count
+  rw [← Finset.add_sum_erase _ _ hy, pair_eq h hy hy rfl]
+  have es : (∑ c ∈ s.erase y, (pairs s y c).card) = (s.erase y).card * 2 := by
+    calc
+      _ = ∑ _c ∈ s.erase y, 2 := by
+        refine Finset.sum_congr rfl ?_
+        intro c hc
+        obtain ⟨hne, hm⟩ := Finset.mem_erase.mp hc
+        rw [pair_eq h hy hm rfl]
+        simp [hne, Ne.symm hne]
+      _ = _ := by simp
+  rw [es, Finset.card_erase_of_mem hy]
+  have hs := Finset.card_pos.mpr (show s.Nonempty from ⟨y, hy⟩)
+  simp only [Finset.insert_eq_of_mem (Finset.mem_singleton_self _), Finset.card_singleton]
+  omega
+
+theorem off_target (h : UniqueThree s) (hy : y ∉ s) :
+    count s y ≤ 2 := by
+  unfold count
+  by_cases hex : ∃ c ∈ s, (pairs s y c).Nonempty
+  · obtain ⟨c, hc, ⟨a,b⟩, hab⟩ := hex
+    obtain ⟨⟨ha,hb⟩, eq⟩ := (show (a ∈ s ∧ b ∈ s) ∧ a+b=y+c by
+      simpa only [pairs, Finset.mem_filter, Finset.mem_product] using hab)
+    rw [Finset.sum_eq_single_of_mem c hc]
+    · rw [pair_eq h ha hb eq]
+      exact (Finset.card_insert_le _ _).trans (by simp)
+    · intro f hf hfc
+      apply Finset.card_eq_zero.mpr
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      rintro ⟨d,e⟩ hde
+      obtain ⟨⟨hd,he⟩,eq'⟩ := (show (d ∈ s ∧ e ∈ s) ∧ d+e=y+f by
+        simpa only [pairs, Finset.mem_filter, Finset.mem_product] using hde)
+      have ht := h a ha b hb f hf d hd e he c hc (by rw [eq,eq']; abel)
+      rcases ht with hfd | hfe | heq
+      · subst f
+        rw [add_comm d e] at eq'
+        exact hy ((add_right_cancel eq') ▸ he)
+      · subst f
+        exact hy ((add_right_cancel eq') ▸ hd)
+      · exact hfc heq
+  · have hz : ∀ c ∈ s, (pairs s y c).card = 0 := by
+      intro c hc
+      exact Finset.card_eq_zero.mpr (Finset.not_nonempty_iff_eq_empty.mp
+        (fun hn => hex ⟨c,hc,hn⟩))
+    rw [Finset.sum_eq_zero hz]
+    omega
+
+theorem cubic_gap (h : UniqueThree s) (hs : 2 ≤ s.card) :
+    y ∈ s ↔ 2 < count s y := by
+  constructor
+  · intro hy
+    have := on_target h hy
+    omega
+  · intro ht
+    by_contra hy
+    exact (not_lt_of_ge (off_target h hy)) ht
+
+end A105751.Salie
